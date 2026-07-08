@@ -1,10 +1,19 @@
-import { apiClient } from "@/lib/api-client"
+import { axiosInstance } from "@/lib/axios-instance"
 import type { Payment, CreatePaymentInput } from "@/features/rooms/types"
 
 export const paymentsApi = {
-  list: (roomId: string, billId: string) =>
-    apiClient.get<Payment[]>(`/rooms/${roomId}/bills/${billId}/payments`, { auth: true }),
+  list: async (roomId: string, billId: string) => {
+    const { data } = await axiosInstance.get<Payment[]>(
+      `/rooms/${roomId}/bills/${billId}/payments`
+    )
+    return data
+  },
 
-  create: (roomId: string, billId: string, body: CreatePaymentInput) =>
-    apiClient.post<Payment>(`/rooms/${roomId}/bills/${billId}/payments`, body, { auth: true }),
+  create: async (roomId: string, billId: string, body: CreatePaymentInput) => {
+    const { data } = await axiosInstance.post<Payment>(
+      `/rooms/${roomId}/bills/${billId}/payments`,
+      body
+    )
+    return data
+  },
 }

@@ -20,12 +20,14 @@ import { FolderIcon, MoreHorizontalIcon, ShareIcon, Trash2Icon } from "lucide-re
 
 export function NavProjects({
   projects,
+  showRoomActions = false,
 }: {
   projects: {
     name: string
     url: string
     icon: ReactNode
   }[]
+  showRoomActions?: boolean
 }) {
   const { isMobile } = useSidebar()
 
@@ -39,43 +41,39 @@ export function NavProjects({
               {item.icon}
               <span>{item.name}</span>
             </SidebarMenuButton>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <SidebarMenuAction showOnHover className="aria-expanded:bg-muted" />
-                }
-              >
-                <MoreHorizontalIcon />
-                <span className="sr-only">More</span>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                className="w-48"
-                side={isMobile ? "bottom" : "right"}
-                align={isMobile ? "end" : "start"}
-              >
-                <DropdownMenuItem>
-                  <FolderIcon className="text-muted-foreground" />
-                  <span>View Room</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <ShareIcon className="text-muted-foreground" />
-                  <span>Share Room</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem>
-                  <Trash2Icon className="text-muted-foreground" />
-                  <span>Delete Room</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {showRoomActions ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <SidebarMenuAction showOnHover className="aria-expanded:bg-muted" />
+                  }
+                >
+                  <MoreHorizontalIcon />
+                  <span className="sr-only">More</span>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  className="w-48"
+                  side={isMobile ? "bottom" : "right"}
+                  align={isMobile ? "end" : "start"}
+                >
+                  <DropdownMenuItem render={<Link to={item.url} />}>
+                    <FolderIcon className="text-muted-foreground" />
+                    <span>View Room</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem>
+                    <ShareIcon className="text-muted-foreground" />
+                    <span>Share Room</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem>
+                    <Trash2Icon className="text-muted-foreground" />
+                    <span>Delete Room</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
           </SidebarMenuItem>
         ))}
-        <SidebarMenuItem>
-          <SidebarMenuButton>
-            <MoreHorizontalIcon />
-            <span>More</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
       </SidebarMenu>
     </SidebarGroup>
   )

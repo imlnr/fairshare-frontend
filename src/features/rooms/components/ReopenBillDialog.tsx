@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { toast } from "sonner"
+import { useToast } from "@/hooks/use-toast"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,6 +19,7 @@ type Props = {
 }
 
 export function ReopenBillDialog({ open, onOpenChange, period, onConfirm }: Props) {
+  const toast = useToast()
   const [submitting, setSubmitting] = useState(false)
 
   async function handleConfirm() {
@@ -27,7 +28,7 @@ export function ReopenBillDialog({ open, onOpenChange, period, onConfirm }: Prop
       await onConfirm()
       onOpenChange(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to reopen bill")
+      toast.fromError(err, "Failed to reopen bill")
     } finally {
       setSubmitting(false)
     }

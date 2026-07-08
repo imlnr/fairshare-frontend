@@ -1,32 +1,72 @@
-import { apiClient } from "@/lib/api-client"
+import { axiosInstance } from "@/lib/axios-instance"
 import type { Room } from "@/features/rooms/types"
 
 export const roomsApi = {
-  list: () => apiClient.get<Room[]>("/rooms", { auth: true }),
+  list: async () => {
+    const { data } = await axiosInstance.get<Room[]>("/rooms")
+    return data
+  },
 
-  create: (body: { name: string; description?: string; image?: string }) =>
-    apiClient.post<Room>("/rooms", body, { auth: true }),
+  create: async (body: { name: string; description?: string; image?: string }) => {
+    const { data } = await axiosInstance.post<Room>("/rooms", body)
+    return data
+  },
 
-  get: (roomId: string) => apiClient.get<Room>(`/rooms/${roomId}`, { auth: true }),
+  get: async (roomId: string) => {
+    const { data } = await axiosInstance.get<Room>(`/rooms/${roomId}`)
+    return data
+  },
 
-  update: (roomId: string, body: Partial<{ name: string; description: string; image: string; isActive: boolean }>) =>
-    apiClient.patch<Room>(`/rooms/${roomId}`, body, { auth: true }),
+  update: async (
+    roomId: string,
+    body: Partial<{ name: string; description: string; image: string; isActive: boolean }>
+  ) => {
+    const { data } = await axiosInstance.patch<Room>(`/rooms/${roomId}`, body)
+    return data
+  },
 
-  delete: (roomId: string) => apiClient.delete<{ message: string }>(`/rooms/${roomId}`, { auth: true }),
+  delete: async (roomId: string) => {
+    const { data } = await axiosInstance.delete<{ message: string }>(`/rooms/${roomId}`)
+    return data
+  },
 
-  assignManager: (roomId: string, managerId: string) =>
-    apiClient.post<Room>(`/rooms/${roomId}/assign-manager`, { managerId }, { auth: true }),
+  assignManager: async (roomId: string, managerId: string) => {
+    const { data } = await axiosInstance.post<Room>(`/rooms/${roomId}/assign-manager`, {
+      managerId,
+    })
+    return data
+  },
 
-  listMembers: (roomId: string) =>
-    apiClient.get<import("@/features/rooms/types").RoomMember[]>(`/rooms/${roomId}/members`, { auth: true }),
+  listMembers: async (roomId: string) => {
+    const { data } = await axiosInstance.get<import("@/features/rooms/types").RoomMember[]>(
+      `/rooms/${roomId}/members`
+    )
+    return data
+  },
 
-  addMember: (roomId: string, userId: string) =>
-    apiClient.post<import("@/features/rooms/types").RoomMember>(`/rooms/${roomId}/members`, { userId }, { auth: true }),
+  listParticipants: async (roomId: string) => {
+    const { data } = await axiosInstance.get<
+      import("@/features/rooms/types").ExpenseParticipant[]
+    >(`/rooms/${roomId}/participants`)
+    return data
+  },
 
-  deactivateMember: (roomId: string, memberId: string) =>
-    apiClient.patch<import("@/features/rooms/types").RoomMember>(
+  addMember: async (
+    roomId: string,
+    body: { email: string; name: string } | { userId: string }
+  ) => {
+    const { data } = await axiosInstance.post<import("@/features/rooms/types").AddMemberResult>(
+      `/rooms/${roomId}/members`,
+      body
+    )
+    return data
+  },
+
+  updateMemberStatus: async (roomId: string, memberId: string, isActive: boolean) => {
+    const { data } = await axiosInstance.patch<import("@/features/rooms/types").RoomMember>(
       `/rooms/${roomId}/members/${memberId}`,
-      {},
-      { auth: true }
-    ),
+      { isActive }
+    )
+    return data
+  },
 }

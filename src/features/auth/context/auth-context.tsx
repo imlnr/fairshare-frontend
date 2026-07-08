@@ -9,8 +9,6 @@ type AuthContextValue = {
   login: (email: string, password: string) => Promise<AuthUser>
   loginWithGoogle: (idToken: string) => Promise<AuthUser>
   logout: () => void
-  hasPermission: (permission: string) => boolean
-  hasRole: (roleKey: string) => boolean
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -53,12 +51,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout() {
         authApi.logout()
         setUser(null)
-      },
-      hasPermission(permission) {
-        return user?.permissions.includes(permission) ?? false
-      },
-      hasRole(roleKey) {
-        return user?.role.key === roleKey
       },
     }),
     [user, isLoading]

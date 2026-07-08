@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { toast } from "sonner"
+import { useToast } from "@/hooks/use-toast"
 import {
   Dialog,
   DialogContent,
@@ -22,6 +22,7 @@ type Props = {
 }
 
 export function PaymentDialog({ open, onOpenChange, members, preselectedUserId, onSubmit }: Props) {
+  const toast = useToast()
   const [payerId, setPayerId] = useState(preselectedUserId ?? "")
   const [amount, setAmount] = useState("")
   const [notes, setNotes] = useState("")
@@ -39,7 +40,7 @@ export function PaymentDialog({ open, onOpenChange, members, preselectedUserId, 
       setAmount("")
       setNotes("")
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to record payment")
+      toast.fromError(err, "Failed to record payment")
     } finally {
       setSubmitting(false)
     }

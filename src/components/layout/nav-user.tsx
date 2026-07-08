@@ -20,6 +20,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { useAuth } from "@/features/auth/context/auth-context"
+import { useToast } from "@/hooks/use-toast"
 import {
   BadgeCheckIcon,
   BellIcon,
@@ -48,10 +49,12 @@ export function NavUser({
 }) {
   const { isMobile } = useSidebar()
   const { logout } = useAuth()
+  const toast = useToast()
   const navigate = useNavigate()
 
   const handleLogout = () => {
     logout()
+    toast.info("You have been signed out")
     navigate("/login")
   }
 

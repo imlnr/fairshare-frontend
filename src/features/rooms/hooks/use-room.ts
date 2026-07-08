@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import { roomsApi } from "@/features/rooms/api/rooms-api"
-import type { Room, RoomMember } from "@/features/rooms/types"
+import type { Room, RoomMember, ExpenseParticipant } from "@/features/rooms/types"
 
 export function useRooms() {
   const [rooms, setRooms] = useState<Room[]>([])
@@ -26,31 +26,43 @@ export function useRooms() {
   return { rooms, loading, error, refetch: fetchRooms }
 }
 
-export function useRoom(roomId: string) {
+type UseRoomOptions = {
+  loadMembers?: boolean
+}
+
+export function useRoom(roomId: string, options: UseRoomOptions = {}) {
+  const { loadMembers = false } = options
   const [room, setRoom] = useState<Room | null>(null)
   const [members, setMembers] = useState<RoomMember[]>([])
+  const [participants, setParticipants] = useState<ExpenseParticipant[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const fetchRoom = useCallback(async () => {
     try {
       setLoading(true)
-      const [roomData, membersData] = await Promise.all([
-        roomsApi.get(roomId),
-        roomsApi.listMembers(roomId),
-      ])
+      const roomData = await roomsApi.get(roomId)
+      const participantsData = await roomsApi.listParticipants(roomId)
+
       setRoom(roomData)
-      setMembers(membersData)
+      setParticipants(participantsData)
+
+      if (loadMembers) {
+        const membersData = await roomsApi.listMembers(roomId)
+        setMembers(membersData)
+      } else {
+        setMembers([])
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load room")
     } finally {
       setLoading(false)
     }
-  }, [roomId])
+  }, [roomId, loadMembers])
 
   useEffect(() => {
     void fetchRoom()
   }, [fetchRoom])
 
-  return { room, members, loading, error, refetch: fetchRoom }
+  return { room, members, participants, loading, error, refetch: fetchRoom }
 }

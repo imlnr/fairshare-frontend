@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Plus, MoreHorizontal, UserCog, Power } from "lucide-react"
-import { toast } from "sonner"
+import { useToast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import {
   Table,
@@ -30,6 +30,7 @@ import { useRooms } from "@/features/rooms/hooks/use-room"
 import { roomsApi } from "@/features/rooms/api/rooms-api"
 
 export function AdminRoomsPage() {
+  const toast = useToast()
   const { rooms, loading, refetch } = useRooms()
   const [createOpen, setCreateOpen] = useState(false)
   const [assignOpen, setAssignOpen] = useState(false)
@@ -48,7 +49,7 @@ export function AdminRoomsPage() {
       setFormData({ name: "", description: "" })
       await refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to create room")
+      toast.fromError(err, "Failed to create room")
     } finally {
       setSubmitting(false)
     }
@@ -64,7 +65,7 @@ export function AdminRoomsPage() {
       setManagerId("")
       await refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to assign manager")
+      toast.fromError(err, "Failed to assign manager")
     } finally {
       setSubmitting(false)
     }
@@ -76,7 +77,7 @@ export function AdminRoomsPage() {
       toast.success(isActive ? "Room deactivated" : "Room activated")
       await refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update room")
+      toast.fromError(err, "Failed to update room")
     }
   }
 

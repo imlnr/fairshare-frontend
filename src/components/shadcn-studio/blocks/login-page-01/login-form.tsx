@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom"
 import { EyeIcon, EyeOffIcon } from "lucide-react"
 
 import { useAuth } from "@/features/auth/context/auth-context"
+import { useToast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -15,6 +16,7 @@ type LoginFormProps = {
 
 const LoginForm = ({ onSuccess }: LoginFormProps) => {
   const { login } = useAuth()
+  const toast = useToast()
   const navigate = useNavigate()
   const [isVisible, setIsVisible] = useState(false)
   const [email, setEmail] = useState("")
@@ -29,13 +31,16 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
 
     try {
       await login(email, password)
+      toast.success("Signed in successfully")
       if (onSuccess) {
         onSuccess()
       } else {
-        navigate("/")
+        navigate("/dashboard")
       }
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Login failed")
+      const message = submitError instanceof Error ? submitError.message : "Login failed"
+      setError(message)
+      toast.error(message)
     } finally {
       setIsSubmitting(false)
     }

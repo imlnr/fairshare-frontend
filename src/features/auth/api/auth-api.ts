@@ -1,19 +1,23 @@
-import { apiClient, tokenStorage } from "@/lib/api-client"
+import { axiosInstance, tokenStorage } from "@/lib/axios-instance"
 import type { AuthResult, AuthUser } from "@/types/auth"
 
 export const authApi = {
   getToken: () => tokenStorage.get(),
 
-  login: (email: string, password: string) =>
-    apiClient.post<AuthResult>("/auth/login", { email, password }),
+  login: async (email: string, password: string) => {
+    const { data } = await axiosInstance.post<AuthResult>("/auth/login", { email, password })
+    return data
+  },
 
-  register: (name: string, email: string, password: string) =>
-    apiClient.post<AuthResult>("/auth/register", { name, email, password }),
+  googleLogin: async (idToken: string) => {
+    const { data } = await axiosInstance.post<AuthResult>("/auth/google", { idToken })
+    return data
+  },
 
-  googleLogin: (idToken: string) =>
-    apiClient.post<AuthResult>("/auth/google", { idToken }),
-
-  getMe: () => apiClient.get<AuthUser>("/auth/me", { auth: true }),
+  getMe: async () => {
+    const { data } = await axiosInstance.get<AuthUser>("/auth/me")
+    return data
+  },
 
   persistSession: (result: AuthResult) => {
     tokenStorage.set(result.tokens.accessToken)

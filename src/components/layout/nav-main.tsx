@@ -1,5 +1,5 @@
-import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
+import type { NavItem } from "@/config/navigation"
 import {
   Collapsible,
   CollapsibleContent,
@@ -18,20 +18,7 @@ import {
 } from "@/components/ui/sidebar"
 import { ChevronRightIcon } from "lucide-react"
 
-export function NavMain({
-  items,
-}: {
-  items: {
-    title: string
-    url: string
-    icon: ReactNode
-    isActive?: boolean
-    items?: {
-      title: string
-      url: string
-    }[]
-  }[]
-}) {
+export function NavMain({ items }: { items: NavItem[] }) {
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Platform</SidebarGroupLabel>

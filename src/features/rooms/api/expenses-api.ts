@@ -1,19 +1,31 @@
-import { apiClient } from "@/lib/api-client"
+import { axiosInstance } from "@/lib/axios-instance"
 import type { Expense, CreateExpenseInput } from "@/features/rooms/types"
 
 export const expensesApi = {
-  list: (roomId: string, period?: string) =>
-    apiClient.get<Expense[]>(
-      `/rooms/${roomId}/expenses`,
-      { auth: true, params: period ? { period } : undefined }
-    ),
+  list: async (roomId: string, period?: string) => {
+    const { data } = await axiosInstance.get<Expense[]>(`/rooms/${roomId}/expenses`, {
+      params: period ? { period } : undefined,
+    })
+    return data
+  },
 
-  create: (roomId: string, body: CreateExpenseInput) =>
-    apiClient.post<Expense>(`/rooms/${roomId}/expenses`, body, { auth: true }),
+  create: async (roomId: string, body: CreateExpenseInput) => {
+    const { data } = await axiosInstance.post<Expense>(`/rooms/${roomId}/expenses`, body)
+    return data
+  },
 
-  update: (roomId: string, expId: string, body: Partial<CreateExpenseInput>) =>
-    apiClient.patch<Expense>(`/rooms/${roomId}/expenses/${expId}`, body, { auth: true }),
+  update: async (roomId: string, expId: string, body: Partial<CreateExpenseInput>) => {
+    const { data } = await axiosInstance.patch<Expense>(
+      `/rooms/${roomId}/expenses/${expId}`,
+      body
+    )
+    return data
+  },
 
-  delete: (roomId: string, expId: string) =>
-    apiClient.delete<{ message: string }>(`/rooms/${roomId}/expenses/${expId}`, { auth: true }),
+  delete: async (roomId: string, expId: string) => {
+    const { data } = await axiosInstance.delete<{ message: string }>(
+      `/rooms/${roomId}/expenses/${expId}`
+    )
+    return data
+  },
 }

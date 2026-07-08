@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { toast } from "sonner"
+import { useToast } from "@/hooks/use-toast"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +25,7 @@ function getCurrentPeriod() {
 }
 
 export function GenerateBillDialog({ open, onOpenChange, onConfirm }: Props) {
+  const toast = useToast()
   const [period, setPeriod] = useState(getCurrentPeriod)
   const [submitting, setSubmitting] = useState(false)
 
@@ -34,7 +35,7 @@ export function GenerateBillDialog({ open, onOpenChange, onConfirm }: Props) {
       await onConfirm(period)
       onOpenChange(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to generate bill")
+      toast.fromError(err, "Failed to generate bill")
     } finally {
       setSubmitting(false)
     }

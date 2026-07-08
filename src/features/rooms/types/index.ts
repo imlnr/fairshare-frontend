@@ -10,18 +10,50 @@ export type Room = {
   updatedAt: string
 }
 
+export type ExpenseParticipant = {
+  userId: string
+  name: string
+  email: string
+  image?: string
+  role: "manager" | "member"
+  joinedAt: string
+  leftAt?: string | null
+  isActive: boolean
+}
+
+export type RoomMemberUser = {
+  _id: string
+  name: string
+  email: string
+  image?: string
+  isActive?: boolean
+  isEmailVerified?: boolean
+  authProvider?: string
+  lastLoginAt?: string
+  createdAt?: string
+  updatedAt?: string
+  roleId?: {
+    _id: string
+    name: string
+    key: string
+  }
+}
+
 export type RoomMember = {
   _id: string
   roomId: string
-  userId: {
-    _id: string
-    name: string
-    email: string
-    image?: string
-  }
+  userId: RoomMemberUser
   joinedAt: string
   leftAt?: string
   isActive: boolean
+  createdAt?: string
+  updatedAt?: string
+}
+
+export type AddMemberResult = {
+  member: RoomMember
+  isNewUser: boolean
+  emailSent: boolean
 }
 
 export type Expense = {
@@ -86,7 +118,7 @@ export type CreateExpenseInput = {
   amount: number
   description?: string
   date: string
-  paidByUserId?: string
+  paidByUserId: string
   presentMemberIds: string[]
 }
 

@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/sidebar"
 
 function getPageTitle(pathname: string) {
-  if (pathname === "/") return "Dashboard"
+  if (pathname === "/dashboard") return "Dashboard"
   const segment = pathname.split("/").filter(Boolean)[0]
   return segment ? segment.charAt(0).toUpperCase() + segment.slice(1) : "Dashboard"
 }
@@ -38,7 +38,7 @@ export function AppLayout() {
           <Breadcrumb>
             <BreadcrumbList>
               <BreadcrumbItem className="hidden md:block">
-                <BreadcrumbLink render={<Link to="/" />}>Spending Calc</BreadcrumbLink>
+                <BreadcrumbLink render={<Link to="/dashboard" />}>Spending Calc</BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator className="hidden md:block" />
               <BreadcrumbItem>

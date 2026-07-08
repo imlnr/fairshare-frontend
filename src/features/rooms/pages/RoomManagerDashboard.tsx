@@ -1,10 +1,20 @@
 import { useState } from "react"
-import { useParams } from "react-router-dom"
-import { Plus, Unlock, FileText } from "lucide-react"
-import { toast } from "sonner"
+import { useNavigate, useParams } from "react-router-dom"
+import { Plus, Power, Unlock, FileText } from "lucide-react"
+import { useToast } from "@/hooks/use-toast"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useRoom } from "@/features/rooms/hooks/use-room"
 import { useExpenses } from "@/features/rooms/hooks/use-expenses"
@@ -17,10 +27,17 @@ import { ReopenBillDialog } from "@/features/rooms/components/ReopenBillDialog"
 import { PaymentDialog } from "@/features/rooms/components/PaymentDialog"
 import { MemberManagement } from "@/features/rooms/components/MemberManagement"
 import { roomsApi } from "@/features/rooms/api/rooms-api"
+import { useAuth } from "@/features/auth/context/auth-context"
 
 export function RoomManagerDashboard() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const toast = useToast()
   const { roomId } = useParams<{ roomId: string }>()
-  const { room, members, loading: roomLoading, refetch: refetchRoom } = useRoom(roomId!)
+  const { room, members, participants, loading: roomLoading, refetch: refetchRoom } = useRoom(
+    roomId!,
+    { loadMembers: true }
+  )
   const { expenses, loading: expLoading, createExpense, deleteExpense } = useExpenses(roomId!)
   const { bills, loading: billsLoading, generateBill, reopenBill } = useBills(roomId!)
 
@@ -28,6 +45,8 @@ export function RoomManagerDashboard() {
   const [genBillOpen, setGenBillOpen] = useState(false)
   const [reopenOpen, setReopenOpen] = useState(false)
   const [paymentOpen, setPaymentOpen] = useState(false)
+  const [deactivateOpen, setDeactivateOpen] = useState(false)
+  const [deactivating, setDeactivating] = useState(false)
   const [selectedBillId, setSelectedBillId] = useState<string>("")
   const [paymentUserId, setPaymentUserId] = useState<string>("")
   const [activeBillId, setActiveBillId] = useState<string>("")
@@ -42,14 +61,36 @@ export function RoomManagerDashboard() {
     setPaymentOpen(true)
   }
 
-  async function handleAddMember(userId: string) {
-    await roomsApi.addMember(roomId!, userId)
+  async function handleAddMember(input: { email: string; name: string }) {
+    const result = await roomsApi.addMember(roomId!, input)
+    await refetchRoom()
+    return result
+  }
+
+  async function handleToggleMember(memberId: string, isActive: boolean) {
+    await roomsApi.updateMemberStatus(roomId!, memberId, isActive)
     await refetchRoom()
   }
 
-  async function handleDeactivateMember(memberId: string) {
-    await roomsApi.deactivateMember(roomId!, memberId)
-    await refetchRoom()
+  async function handleDeactivateRoom() {
+    if (!roomId) return
+    try {
+      setDeactivating(true)
+      if (room?.isActive) {
+        await roomsApi.delete(roomId)
+        toast.success("Room deactivated")
+        navigate("/rooms")
+      } else {
+        await roomsApi.update(roomId, { isActive: true })
+        toast.success("Room reactivated")
+        await refetchRoom()
+      }
+      setDeactivateOpen(false)
+    } catch (err) {
+      toast.fromError(err, "Failed to update room")
+    } finally {
+      setDeactivating(false)
+    }
   }
 
   if (roomLoading) {
@@ -70,9 +111,19 @@ export function RoomManagerDashboard() {
             <p className="text-sm text-muted-foreground">{room.description}</p>
           )}
         </div>
-        <Badge variant={room?.isActive ? "default" : "secondary"}>
-          {room?.isActive ? "Active" : "Inactive"}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant={room?.isActive ? "default" : "secondary"}>
+            {room?.isActive ? "Active" : "Inactive"}
+          </Badge>
+          <Button
+            size="sm"
+            variant={room?.isActive ? "outline" : "default"}
+            onClick={() => setDeactivateOpen(true)}
+          >
+            <Power className="mr-2 h-4 w-4" />
+            {room?.isActive ? "Deactivate" : "Reactivate"}
+          </Button>
+        </div>
       </div>
 
       <Tabs defaultValue="expenses">
@@ -100,7 +151,7 @@ export function RoomManagerDashboard() {
                 await deleteExpense(id)
                 toast.success("Expense deleted")
               } catch (err) {
-                toast.error(err instanceof Error ? err.message : "Failed to delete")
+                toast.fromError(err, "Failed to delete")
               }
             }}
           />
@@ -170,10 +221,9 @@ export function RoomManagerDashboard() {
         {/* Members Tab */}
         <TabsContent value="members" className="pt-4">
           <MemberManagement
-            roomId={roomId!}
             members={members}
             onAdd={handleAddMember}
-            onDeactivate={handleDeactivateMember}
+            onToggleStatus={handleToggleMember}
           />
         </TabsContent>
       </Tabs>
@@ -182,8 +232,11 @@ export function RoomManagerDashboard() {
       <ExpenseForm
         open={expFormOpen}
         onOpenChange={setExpFormOpen}
-        members={members}
-        onSubmit={async (data) => { await createExpense(data) }}
+        participants={participants}
+        currentUserId={user?.id}
+        onSubmit={async (data) => {
+          await createExpense(data)
+        }}
       />
 
       <GenerateBillDialog
@@ -213,6 +266,31 @@ export function RoomManagerDashboard() {
         preselectedUserId={paymentUserId}
         onSubmit={async (data) => { await recordPayment(data) }}
       />
+
+      <AlertDialog open={deactivateOpen} onOpenChange={setDeactivateOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {room?.isActive ? "Deactivate this room?" : "Reactivate this room?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {room?.isActive
+                ? "Members will lose access and you won't be able to add expenses until the room is reactivated."
+                : "The room will become active again and members can access it."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deactivating}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant={room?.isActive ? "destructive" : "default"}
+              onClick={handleDeactivateRoom}
+              disabled={deactivating}
+            >
+              {deactivating ? "Saving..." : room?.isActive ? "Deactivate" : "Reactivate"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

@@ -1,16 +1,27 @@
-import { apiClient } from "@/lib/api-client"
+import { axiosInstance } from "@/lib/axios-instance"
 import type { Bill } from "@/features/rooms/types"
 
 export const billsApi = {
-  list: (roomId: string) =>
-    apiClient.get<Bill[]>(`/rooms/${roomId}/bills`, { auth: true }),
+  list: async (roomId: string) => {
+    const { data } = await axiosInstance.get<Bill[]>(`/rooms/${roomId}/bills`)
+    return data
+  },
 
-  generate: (roomId: string, period: string) =>
-    apiClient.post<Bill>(`/rooms/${roomId}/bills/generate`, { period }, { auth: true }),
+  generate: async (roomId: string, period: string) => {
+    const { data } = await axiosInstance.post<Bill>(`/rooms/${roomId}/bills/generate`, { period })
+    return data
+  },
 
-  get: (roomId: string, billId: string) =>
-    apiClient.get<Bill>(`/rooms/${roomId}/bills/${billId}`, { auth: true }),
+  get: async (roomId: string, billId: string) => {
+    const { data } = await axiosInstance.get<Bill>(`/rooms/${roomId}/bills/${billId}`)
+    return data
+  },
 
-  reopen: (roomId: string, billId: string) =>
-    apiClient.post<Bill>(`/rooms/${roomId}/bills/${billId}/reopen`, {}, { auth: true }),
+  reopen: async (roomId: string, billId: string) => {
+    const { data } = await axiosInstance.post<Bill>(
+      `/rooms/${roomId}/bills/${billId}/reopen`,
+      {}
+    )
+    return data
+  },
 }

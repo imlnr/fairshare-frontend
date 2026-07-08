@@ -1,10 +1,9 @@
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { GoogleSignInButton } from "@/features/auth/components/GoogleSignInButton"
-
 import Logo from "@/components/shadcn-studio/logo"
 import AuthBackgroundShape from "@/assets/svg/auth-background-shape"
 import LoginForm from "@/components/shadcn-studio/blocks/login-page-01/login-form"
@@ -14,7 +13,7 @@ const Login = () => {
   const [googleError, setGoogleError] = useState<string | null>(null)
 
   const handleSuccess = () => {
-    navigate("/")
+    navigate("/dashboard")
   }
 
   return (
@@ -30,7 +29,7 @@ const Login = () => {
           <div>
             <CardTitle className="mb-1.5 text-2xl">Sign in to Spending Calc</CardTitle>
             <CardDescription className="text-base">
-              Track spending and manage your finances.
+              Sign in with email or Google. New accounts are created only after admin approval.
             </CardDescription>
           </div>
         </CardHeader>
@@ -41,7 +40,7 @@ const Login = () => {
 
             <div className="flex items-center gap-4">
               <Separator className="flex-1" />
-              <p>or</p>
+              <p className="text-sm text-muted-foreground">or</p>
               <Separator className="flex-1" />
             </div>
 
@@ -51,10 +50,21 @@ const Login = () => {
               </p>
             ) : null}
 
-            <GoogleSignInButton
-              onError={setGoogleError}
-              onSuccess={handleSuccess}
-            />
+            <GoogleSignInButton onError={setGoogleError} onSuccess={handleSuccess} />
+
+            <p className="text-center text-xs text-muted-foreground">
+              Google sign-in works only for existing accounts. It does not create a new account.
+            </p>
+
+            <p className="text-center text-sm text-muted-foreground">
+              Want to manage a room?{" "}
+              <Link
+                to="/join"
+                className="font-medium text-foreground underline-offset-4 hover:underline"
+              >
+                Request a Room Manager account
+              </Link>
+            </p>
           </div>
         </CardContent>
       </Card>

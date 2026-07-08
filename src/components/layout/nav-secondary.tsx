@@ -1,5 +1,6 @@
-import type { ComponentPropsWithoutRef, ReactNode } from "react"
+import type { ComponentPropsWithoutRef } from "react"
 import { Link } from "react-router-dom"
+import type { NavItem } from "@/config/navigation"
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -12,11 +13,7 @@ export function NavSecondary({
   items,
   ...props
 }: {
-  items: {
-    title: string
-    url: string
-    icon: ReactNode
-  }[]
+  items: NavItem[]
 } & ComponentPropsWithoutRef<typeof SidebarGroup>) {
   return (
     <SidebarGroup {...props}>

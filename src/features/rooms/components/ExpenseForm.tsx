@@ -1,7 +1,7 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { CalendarIcon } from "lucide-react"
 import { format } from "date-fns"
-import { toast } from "sonner"
+import { useToast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -16,33 +16,64 @@ import { Textarea } from "@/components/ui/textarea"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
 import { Switch } from "@/components/ui/switch"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui/select"
+import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import type { RoomMember, CreateExpenseInput } from "@/features/rooms/types"
+import type { ExpenseParticipant, CreateExpenseInput } from "@/features/rooms/types"
 
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  members: RoomMember[]
+  participants: ExpenseParticipant[]
+  currentUserId?: string
   onSubmit: (data: CreateExpenseInput) => Promise<void>
 }
 
-export function ExpenseForm({ open, onOpenChange, members, onSubmit }: Props) {
+function getActiveParticipantIds(participants: ExpenseParticipant[]) {
+  return participants.filter((p) => p.isActive).map((p) => p.userId)
+}
+
+export function ExpenseForm({
+  open,
+  onOpenChange,
+  participants,
+  currentUserId,
+  onSubmit,
+}: Props) {
+  const toast = useToast()
   const [title, setTitle] = useState("")
   const [amount, setAmount] = useState("")
   const [description, setDescription] = useState("")
   const [date, setDate] = useState<Date>(new Date())
   const [calOpen, setCalOpen] = useState(false)
-  const [presentIds, setPresentIds] = useState<Set<string>>(
-    () => new Set(members.filter((m) => m.isActive).map((m) => m.userId._id))
-  )
+  const [paidByUserId, setPaidByUserId] = useState("")
+  const [presentIds, setPresentIds] = useState<Set<string>>(new Set())
   const [submitting, setSubmitting] = useState(false)
 
-  const activeMembers = members.filter((m) => m.isActive)
+  const activeParticipants = participants.filter((p) => p.isActive)
+  const selectedPayer = activeParticipants.find((p) => p.userId === paidByUserId)
+
+  useEffect(() => {
+    if (!open) return
+
+    const activeIds = getActiveParticipantIds(participants)
+    const defaultPaidBy =
+      (currentUserId && activeIds.includes(currentUserId) ? currentUserId : activeIds[0]) ?? ""
+
+    setPaidByUserId(defaultPaidBy)
+    setPresentIds(new Set(activeIds))
+  }, [open, participants, currentUserId])
 
   function toggleMember(userId: string) {
     setPresentIds((prev) => {
       const next = new Set(prev)
       if (next.has(userId)) {
+        if (userId === paidByUserId) return prev
         next.delete(userId)
       } else {
         next.add(userId)
@@ -51,9 +82,31 @@ export function ExpenseForm({ open, onOpenChange, members, onSubmit }: Props) {
     })
   }
 
+  function handlePaidByChange(userId: string) {
+    setPaidByUserId(userId)
+    setPresentIds((prev) => {
+      const next = new Set(prev)
+      next.add(userId)
+      return next
+    })
+  }
+
+  function resetForm() {
+    const activeIds = getActiveParticipantIds(participants)
+    const defaultPaidBy =
+      (currentUserId && activeIds.includes(currentUserId) ? currentUserId : activeIds[0]) ?? ""
+
+    setTitle("")
+    setAmount("")
+    setDescription("")
+    setDate(new Date())
+    setPaidByUserId(defaultPaidBy)
+    setPresentIds(new Set(activeIds))
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!title.trim() || !amount || presentIds.size === 0) return
+    if (!title.trim() || !amount || !paidByUserId || presentIds.size === 0) return
     try {
       setSubmitting(true)
       await onSubmit({
@@ -61,17 +114,14 @@ export function ExpenseForm({ open, onOpenChange, members, onSubmit }: Props) {
         amount: parseFloat(amount),
         description: description.trim() || undefined,
         date: date.toISOString(),
+        paidByUserId,
         presentMemberIds: Array.from(presentIds),
       })
       toast.success("Expense added")
       onOpenChange(false)
-      setTitle("")
-      setAmount("")
-      setDescription("")
-      setDate(new Date())
-      setPresentIds(new Set(members.filter((m) => m.isActive).map((m) => m.userId._id)))
+      resetForm()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to add expense")
+      toast.fromError(err, "Failed to add expense")
     } finally {
       setSubmitting(false)
     }
@@ -107,6 +157,29 @@ export function ExpenseForm({ open, onOpenChange, members, onSubmit }: Props) {
               onChange={(e) => setAmount(e.target.value)}
               required
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Paid by</Label>
+            <Select value={paidByUserId} onValueChange={(v) => v && handlePaidByChange(v)}>
+              <SelectTrigger className="w-full">
+                <span
+                  className={cn(
+                    "truncate",
+                    !selectedPayer && "text-muted-foreground"
+                  )}
+                >
+                  {selectedPayer?.name ?? "Who paid for this expense?"}
+                </span>
+              </SelectTrigger>
+              <SelectContent>
+                {activeParticipants.map((p) => (
+                  <SelectItem key={p.userId} value={p.userId}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">
@@ -148,21 +221,35 @@ export function ExpenseForm({ open, onOpenChange, members, onSubmit }: Props) {
           </div>
 
           <div className="space-y-2">
-            <Label>Present Members</Label>
-            <div className="max-h-40 overflow-y-auto rounded-lg border p-2 space-y-2">
-              {activeMembers.length === 0 && (
-                <p className="text-sm text-muted-foreground">No active members</p>
+            <Label>Present members</Label>
+            <p className="text-xs text-muted-foreground">
+              Select who was present for this expense. The person who paid must stay selected.
+            </p>
+            <div className="max-h-44 space-y-2 overflow-y-auto rounded-lg border p-2">
+              {activeParticipants.length === 0 && (
+                <p className="text-sm text-muted-foreground">No active participants</p>
               )}
-              {activeMembers.map((m) => (
-                <div key={m.userId._id} className="flex items-center justify-between gap-2">
-                  <span className="text-sm">{m.userId.name}</span>
-                  <Switch
-                    checked={presentIds.has(m.userId._id)}
-                    onCheckedChange={() => toggleMember(m.userId._id)}
-                    aria-label={`Toggle ${m.userId.name}`}
-                  />
-                </div>
-              ))}
+              {activeParticipants.map((p) => {
+                const isPayer = p.userId === paidByUserId
+                return (
+                  <div key={p.userId} className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-sm">{p.name}</span>
+                      {isPayer ? (
+                        <Badge variant="secondary" className="text-xs">
+                          Paid
+                        </Badge>
+                      ) : null}
+                    </div>
+                    <Switch
+                      checked={presentIds.has(p.userId)}
+                      disabled={isPayer}
+                      onCheckedChange={() => toggleMember(p.userId)}
+                      aria-label={`Toggle ${p.name}`}
+                    />
+                  </div>
+                )
+              })}
             </div>
             {presentIds.size === 0 && (
               <p className="text-xs text-destructive">At least one member must be present</p>
@@ -175,7 +262,9 @@ export function ExpenseForm({ open, onOpenChange, members, onSubmit }: Props) {
             </Button>
             <Button
               type="submit"
-              disabled={submitting || !title.trim() || !amount || presentIds.size === 0}
+              disabled={
+                submitting || !title.trim() || !amount || !paidByUserId || presentIds.size === 0
+              }
             >
               {submitting ? "Adding..." : "Add Expense"}
             </Button>
