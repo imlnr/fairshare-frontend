@@ -1,4 +1,6 @@
 export const siteConfig = {
+  appName: "FairShare",
+  appTagline: "Fair expense sharing",
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000/api",
   googleClientId: (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "").replace(/^["']|["']$/g, ""),
   roleIds: {

@@ -2,7 +2,7 @@ import axios from "axios"
 import { siteConfig } from "@/config/site"
 import type { ApiResponse } from "@/types/auth"
 
-const TOKEN_KEY = "spending_calc_token"
+const TOKEN_KEY = "fairshare_token"
 
 export const tokenStorage = {
   get: () => localStorage.getItem(TOKEN_KEY),

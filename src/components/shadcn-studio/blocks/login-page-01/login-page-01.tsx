@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator"
 import { GoogleSignInButton } from "@/features/auth/components/GoogleSignInButton"
 import Logo from "@/components/shadcn-studio/logo"
+import { siteConfig } from "@/config/site"
 import AuthBackgroundShape from "@/assets/svg/auth-background-shape"
 import LoginForm from "@/components/shadcn-studio/blocks/login-page-01/login-form"
 
@@ -27,7 +28,7 @@ const Login = () => {
           <Logo className="gap-3" />
 
           <div>
-            <CardTitle className="mb-1.5 text-2xl">Sign in to Spending Calc</CardTitle>
+            <CardTitle className="mb-1.5 text-2xl">Sign in to {siteConfig.appName}</CardTitle>
             <CardDescription className="text-base">
               Sign in with email or Google. New accounts are created only after admin approval.
             </CardDescription>

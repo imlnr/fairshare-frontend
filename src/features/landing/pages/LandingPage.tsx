@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import Logo from "@/components/shadcn-studio/logo"
+import { siteConfig } from "@/config/site"
 
 const features = [
   {
@@ -148,7 +149,7 @@ export function LandingPage() {
                 <span className="block text-primary">Settle up with confidence.</span>
               </h1>
               <p className="max-w-xl text-lg text-muted-foreground">
-                Spending Calc helps room managers track shared expenses, generate monthly
+                {siteConfig.appName} helps room managers track shared expenses, generate monthly
                 bills, and keep every roommate on the same page — without spreadsheets.
               </p>
             </div>
@@ -226,7 +227,7 @@ export function LandingPage() {
             Everything you need to manage shared living costs
           </h2>
           <p className="mt-3 text-muted-foreground">
-            From daily expenses to end-of-month settlements, Spending Calc keeps the
+            From daily expenses to end-of-month settlements, {siteConfig.appName} keeps the
             whole flow in one place.
           </p>
         </div>

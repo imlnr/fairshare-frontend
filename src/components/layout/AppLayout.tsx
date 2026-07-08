@@ -14,6 +14,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
+import { siteConfig } from "@/config/site"
 
 function getPageTitle(pathname: string) {
   if (pathname === "/dashboard") return "Dashboard"
@@ -38,7 +39,9 @@ export function AppLayout() {
           <Breadcrumb>
             <BreadcrumbList>
               <BreadcrumbItem className="hidden md:block">
-                <BreadcrumbLink render={<Link to="/dashboard" />}>Spending Calc</BreadcrumbLink>
+                <BreadcrumbLink render={<Link to="/dashboard" />}>
+                  {siteConfig.appName}
+                </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator className="hidden md:block" />
               <BreadcrumbItem>

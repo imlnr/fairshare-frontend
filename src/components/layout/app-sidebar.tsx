@@ -8,6 +8,7 @@ import { NavUser } from "@/components/layout/nav-user"
 import { useAuth } from "@/features/auth/context/auth-context"
 import { useRbac } from "@/hooks/use-rbac"
 import { useRooms } from "@/features/rooms/hooks/use-room"
+import { siteConfig } from "@/config/site"
 import { filterNavItems } from "@/lib/nav-utils"
 import {
   Sidebar,
@@ -56,8 +57,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <Wallet className="size-4" />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">Spending Calc</span>
-                <span className="truncate text-xs">Personal finance</span>
+                <span className="truncate font-medium">{siteConfig.appName}</span>
+                <span className="truncate text-xs">{siteConfig.appTagline}</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
