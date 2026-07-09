@@ -53,7 +53,7 @@ export function useToast() {
         messages: ToastPromiseMessages<T>,
         options?: ToastOptions
       ) {
-        return sonnerToast.promise(promise, messages, options)
+        return sonnerToast.promise(promise, { ...messages, ...options })
       },
 
       dismiss(toastId?: string | number) {
