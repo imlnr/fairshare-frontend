@@ -1,5 +1,5 @@
 import { Suspense, lazy } from "react"
-import { createBrowserRouter, Navigate } from "react-router-dom"
+import { createBrowserRouter, Navigate, useParams } from "react-router-dom"
 import { AppLayout } from "@/components/layout/AppLayout"
 import { ProtectedRoute } from "@/features/auth/components/ProtectedRoute"
 import { AuthorizedRoute } from "@/features/auth/components/AuthorizedRoute"
@@ -14,8 +14,21 @@ const DashboardPage = lazy(() =>
 const PlaceholderPage = lazy(() =>
   import("@/features/shared/pages/PlaceholderPage").then((m) => ({ default: m.PlaceholderPage }))
 )
-const RoomPage = lazy(() =>
-  import("@/features/rooms/pages/RoomPage").then((m) => ({ default: m.RoomPage }))
+const RoomLayout = lazy(() =>
+  import("@/features/rooms/pages/RoomLayout").then((m) => ({ default: m.RoomLayout }))
+)
+const RoomExpensesPage = lazy(() =>
+  import("@/features/rooms/pages/RoomExpensesPage").then((m) => ({
+    default: m.RoomExpensesPage,
+  }))
+)
+const RoomBillsPage = lazy(() =>
+  import("@/features/rooms/pages/RoomBillsPage").then((m) => ({ default: m.RoomBillsPage }))
+)
+const RoomMembersPage = lazy(() =>
+  import("@/features/rooms/pages/RoomMembersPage").then((m) => ({
+    default: m.RoomMembersPage,
+  }))
 )
 const AdminRoomsPage = lazy(() =>
   import("@/features/rooms/pages/AdminRoomsPage").then((m) => ({ default: m.AdminRoomsPage }))
@@ -44,6 +57,11 @@ function RouteFallback() {
 
 function LazyPage({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<RouteFallback />}>{children}</Suspense>
+}
+
+function BillIdRedirect() {
+  const { roomId, billId } = useParams<{ roomId: string; billId: string }>()
+  return <Navigate to={`/rooms/${roomId}/bills?bill=${billId}`} replace />
 }
 
 export const router = createBrowserRouter([
@@ -134,10 +152,7 @@ export const router = createBrowserRouter([
             element: (
               <LazyPage>
                 <AuthorizedRoute permission={PERMISSIONS.ROLES_READ}>
-                  <PlaceholderPage
-                    title="Roles"
-                    description="View roles and permissions."
-                  />
+                  <PlaceholderPage title="Roles" description="View roles and permissions." />
                 </AuthorizedRoute>
               </LazyPage>
             ),
@@ -168,20 +183,43 @@ export const router = createBrowserRouter([
             element: (
               <LazyPage>
                 <AuthorizedRoute permission={PERMISSIONS.ROOMS_READ}>
-                  <RoomPage />
+                  <RoomLayout />
                 </AuthorizedRoute>
               </LazyPage>
             ),
-          },
-          {
-            path: "rooms/:roomId/bills/:billId",
-            element: (
-              <LazyPage>
-                <AuthorizedRoute permission={PERMISSIONS.BILLS_READ}>
-                  <RoomPage />
-                </AuthorizedRoute>
-              </LazyPage>
-            ),
+            children: [
+              { index: true, element: <Navigate to="expenses" replace /> },
+              {
+                path: "expenses",
+                element: (
+                  <LazyPage>
+                    <RoomExpensesPage />
+                  </LazyPage>
+                ),
+              },
+              {
+                path: "bills",
+                element: (
+                  <LazyPage>
+                    <AuthorizedRoute permission={PERMISSIONS.BILLS_READ}>
+                      <RoomBillsPage />
+                    </AuthorizedRoute>
+                  </LazyPage>
+                ),
+              },
+              {
+                path: "members",
+                element: (
+                  <LazyPage>
+                    <RoomMembersPage />
+                  </LazyPage>
+                ),
+              },
+              {
+                path: "bills/:billId",
+                element: <BillIdRedirect />,
+              },
+            ],
           },
           {
             path: "admin/rooms",

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom"
 import { BarChart3, DoorOpen, PiggyBank, Wallet } from "lucide-react"
 import { sidebarNav } from "@/config/navigation"
 import { NavMain } from "@/components/layout/nav-main"
-import { NavProjects } from "@/components/layout/nav-projects"
+import { NavRooms } from "@/components/layout/nav-rooms"
 import { NavSecondary } from "@/components/layout/nav-secondary"
 import { NavUser } from "@/components/layout/nav-user"
 import { useAuth } from "@/features/auth/context/auth-context"
@@ -29,17 +29,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const rbac = useRbac()
   const { rooms } = useRooms()
 
-  const dynamicRooms = rooms
+  const isManagerView = rbac.isAdmin || rbac.isRoomManager
+
+  const roomNavItems = rooms
     .filter((r) => r.isActive)
     .slice(0, 8)
-    .map((r, i) => {
-    const Icon = icons[i % icons.length]
-    return {
+    .map((r, i) => ({
+      id: r._id,
       name: r.name,
-      url: `/rooms/${r._id}`,
-      icon: <Icon className="size-4" />,
-    }
-  })
+      icon: icons[i % icons.length],
+    }))
 
   const showRoomsSection =
     rbac.canReadExpenses || rbac.isRoomManager || rbac.isMember || rbac.canManageRooms
@@ -67,8 +66,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <NavMain items={mainNav} />
         {showRoomsSection ? (
-          dynamicRooms.length > 0 ? (
-            <NavProjects projects={dynamicRooms} />
+          roomNavItems.length > 0 ? (
+            <NavRooms
+              rooms={roomNavItems}
+              showBills={rbac.canReadBills}
+              showMembers={isManagerView}
+            />
           ) : rbac.canManageRooms ? (
             <SidebarGroup className="group-data-[collapsible=icon]:hidden">
               <SidebarGroupLabel>Rooms</SidebarGroupLabel>

@@ -18,6 +18,9 @@ import { siteConfig } from "@/config/site"
 
 function getPageTitle(pathname: string) {
   if (pathname === "/dashboard") return "Dashboard"
+  if (pathname.includes("/expenses")) return "Expenses"
+  if (pathname.includes("/bills")) return "Bill Summary"
+  if (pathname.includes("/members")) return "Members"
   const segment = pathname.split("/").filter(Boolean)[0]
   return segment ? segment.charAt(0).toUpperCase() + segment.slice(1) : "Dashboard"
 }

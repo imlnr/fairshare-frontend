@@ -1,5 +1,19 @@
+import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   HoverCard,
   HoverCardContent,
@@ -13,7 +27,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Lock, Trash2, Users } from "lucide-react"
+import { useToast } from "@/hooks/use-toast"
+import { cn } from "@/lib/utils"
+import {
+  getExpenseMutateBlockReason,
+  isWithinExpenseEditWindow,
+} from "@/features/rooms/utils/expense-edit-window"
+import { Eye, Lock, MoreHorizontal, Pencil, Trash2, Users } from "lucide-react"
 import { format } from "date-fns"
 import type { Expense, ExpenseMemberShare, ExpenseParticipant } from "@/features/rooms/types"
 
@@ -21,8 +41,10 @@ type Props = {
   expenses: Expense[]
   loading: boolean
   participants?: ExpenseParticipant[]
+  currentUserId?: string
+  isManager?: boolean
+  onEdit?: (expense: Expense) => void
   onDelete?: (id: string) => void
-  canEdit?: boolean
 }
 
 function formatMoney(amount: number) {
@@ -89,117 +111,286 @@ function SplitWithHover({
   )
 }
 
+function ExpenseDetailsDialog({
+  expense,
+  open,
+  onOpenChange,
+  nameMap,
+}: {
+  expense: Expense | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  nameMap: Map<string, string>
+}) {
+  if (!expense) return null
+
+  const paidByName = expense.paidByUserId
+    ? (nameMap.get(expense.paidByUserId) ?? "Unknown")
+    : "—"
+  const shares = expense.memberShares ?? []
+  const withinWindow = isWithinExpenseEditWindow(expense.createdAt)
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{expense.title}</DialogTitle>
+        </DialogHeader>
+
+        <dl className="space-y-3 text-sm">
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Amount</dt>
+            <dd className="font-medium tabular-nums">{formatMoney(expense.amount)}</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Date</dt>
+            <dd>{format(new Date(expense.date), "PPP")}</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Bill period</dt>
+            <dd>{expense.billPeriod}</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Paid by</dt>
+            <dd className="truncate text-right">{paidByName}</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Status</dt>
+            <dd>
+              {expense.isLocked ? (
+                <Badge variant="secondary" className="gap-1">
+                  <Lock className="h-3 w-3" />
+                  Locked
+                </Badge>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                >
+                  Draft
+                </Badge>
+              )}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Added</dt>
+            <dd className="text-right">
+              {format(new Date(expense.createdAt), "PPp")}
+              {!expense.isLocked && (
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {withinWindow
+                    ? "Editable for 24 hours after adding"
+                    : "Edit window closed"}
+                </p>
+              )}
+            </dd>
+          </div>
+          {expense.description ? (
+            <div className="space-y-1 border-t pt-3">
+              <dt className="text-muted-foreground">Description</dt>
+              <dd className="whitespace-pre-wrap">{expense.description}</dd>
+            </div>
+          ) : null}
+          {shares.length > 0 ? (
+            <div className="space-y-2 border-t pt-3">
+              <dt className="text-muted-foreground">Split with</dt>
+              <dd>
+                <ul className="space-y-1.5">
+                  {shares.map(({ userId, share }) => (
+                    <li key={userId} className="flex justify-between gap-3">
+                      <span className="min-w-0 truncate">
+                        {nameMap.get(userId) ?? "Unknown"}
+                      </span>
+                      <span className="shrink-0 tabular-nums font-medium">
+                        {formatMoney(share)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export function ExpenseTable({
   expenses,
   loading,
   participants = [],
+  currentUserId,
+  isManager,
+  onEdit,
   onDelete,
-  canEdit,
 }: Props) {
+  const toast = useToast()
   const nameMap = new Map(participants.map((p) => [p.userId, p.name]))
-  const colSpan = canEdit ? 7 : 6
+  const [detailsExpense, setDetailsExpense] = useState<Expense | null>(null)
+
+  function mutateBlockReason(exp: Expense) {
+    return getExpenseMutateBlockReason({
+      isLocked: exp.isLocked,
+      createdAt: exp.createdAt,
+      paidByUserId: exp.paidByUserId,
+      currentUserId,
+      isManager,
+    })
+  }
+
+  function handleEdit(exp: Expense) {
+    const reason = mutateBlockReason(exp)
+    if (reason) {
+      toast.error(reason)
+      return
+    }
+    onEdit?.(exp)
+  }
+
+  function handleDelete(exp: Expense) {
+    const reason = mutateBlockReason(exp)
+    if (reason) {
+      toast.error(reason)
+      return
+    }
+    onDelete?.(exp._id)
+  }
 
   return (
-    <div className="rounded-lg border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Expense</TableHead>
-            <TableHead className="text-right">Amount</TableHead>
-            <TableHead>Paid by</TableHead>
-            <TableHead className="text-right">Each</TableHead>
-            <TableHead>Split with</TableHead>
-            <TableHead>Status</TableHead>
-            {canEdit && <TableHead className="w-[56px]" />}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {loading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <TableRow key={i}>
-                <TableCell colSpan={colSpan}>
-                  <div className="h-4 animate-pulse rounded bg-muted" />
+    <>
+      <div className="rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Expense</TableHead>
+              <TableHead className="text-right">Amount</TableHead>
+              <TableHead>Paid by</TableHead>
+              <TableHead className="text-right">Each</TableHead>
+              <TableHead>Split with</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="w-[56px]" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell colSpan={7}>
+                    <div className="h-4 animate-pulse rounded bg-muted" />
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : expenses.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
+                  No expenses yet.
                 </TableCell>
               </TableRow>
-            ))
-          ) : expenses.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={colSpan} className="py-8 text-center text-muted-foreground">
-                No expenses yet.
-              </TableCell>
-            </TableRow>
-          ) : (
-            expenses.map((exp) => {
-              const paidByName = exp.paidByUserId
-                ? (nameMap.get(exp.paidByUserId) ?? "Unknown")
-                : "—"
-              const shares = exp.memberShares ?? []
-              const eachLabel =
-                shares.length > 0
-                  ? formatMoney(Math.min(...shares.map((s) => s.share)))
+            ) : (
+              expenses.map((exp) => {
+                const paidByName = exp.paidByUserId
+                  ? (nameMap.get(exp.paidByUserId) ?? "Unknown")
                   : "—"
+                const shares = exp.memberShares ?? []
+                const eachLabel =
+                  shares.length > 0
+                    ? formatMoney(Math.min(...shares.map((s) => s.share)))
+                    : "—"
+                const blockReason = mutateBlockReason(exp)
+                const canMutate = !blockReason
 
-              return (
-                <TableRow key={exp._id}>
-                  <TableCell>
-                    <div className="min-w-0">
-                      <p className="font-medium">{exp.title}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {format(new Date(exp.date), "dd MMM yyyy")}
-                        <span className="mx-1">·</span>
-                        {exp.billPeriod}
-                      </p>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right font-medium">
-                    {formatMoney(exp.amount)}
-                  </TableCell>
-                  <TableCell className="max-w-[140px] truncate text-sm">{paidByName}</TableCell>
-                  <TableCell className="text-right text-sm text-muted-foreground tabular-nums">
-                    {eachLabel}
-                  </TableCell>
-                  <TableCell>
-                    <SplitWithHover
-                      amount={exp.amount}
-                      memberShares={shares}
-                      nameMap={nameMap}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    {exp.isLocked ? (
-                      <Badge variant="secondary" className="gap-1">
-                        <Lock className="h-3 w-3" />
-                        Locked
-                      </Badge>
-                    ) : (
-                      <Badge
-                        variant="outline"
-                        className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                      >
-                        Draft
-                      </Badge>
-                    )}
-                  </TableCell>
-                  {canEdit && (
+                return (
+                  <TableRow key={exp._id}>
                     <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        disabled={exp.isLocked}
-                        onClick={() => onDelete?.(exp._id)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span className="sr-only">Delete</span>
-                      </Button>
+                      <div className="min-w-0">
+                        <p className="font-medium">{exp.title}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {format(new Date(exp.date), "dd MMM yyyy")}
+                          <span className="mx-1">·</span>
+                          {exp.billPeriod}
+                        </p>
+                      </div>
                     </TableCell>
-                  )}
-                </TableRow>
-              )
-            })
-          )}
-        </TableBody>
-      </Table>
-    </div>
+                    <TableCell className="text-right font-medium">
+                      {formatMoney(exp.amount)}
+                    </TableCell>
+                    <TableCell className="max-w-[140px] truncate text-sm">
+                      {paidByName}
+                    </TableCell>
+                    <TableCell className="text-right text-sm text-muted-foreground tabular-nums">
+                      {eachLabel}
+                    </TableCell>
+                    <TableCell>
+                      <SplitWithHover
+                        amount={exp.amount}
+                        memberShares={shares}
+                        nameMap={nameMap}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      {exp.isLocked ? (
+                        <Badge variant="secondary" className="gap-1">
+                          <Lock className="h-3 w-3" />
+                          Locked
+                        </Badge>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                        >
+                          Draft
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger>
+                          <Button variant="ghost" size="icon" className="h-7 w-7">
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Actions</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="min-w-40">
+                          <DropdownMenuItem onClick={() => setDetailsExpense(exp)}>
+                            <Eye />
+                            View details
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className={cn(!canMutate && "opacity-50")}
+                            onClick={() => handleEdit(exp)}
+                          >
+                            <Pencil />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            className={cn(!canMutate && "opacity-50")}
+                            onClick={() => handleDelete(exp)}
+                          >
+                            <Trash2 />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                )
+              })
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <ExpenseDetailsDialog
+        expense={detailsExpense}
+        open={Boolean(detailsExpense)}
+        onOpenChange={(open) => {
+          if (!open) setDetailsExpense(null)
+        }}
+        nameMap={nameMap}
+      />
+    </>
   )
 }

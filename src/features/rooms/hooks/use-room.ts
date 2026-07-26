@@ -6,10 +6,12 @@ export { useRooms } from "@/features/rooms/context/rooms-context"
 
 type UseRoomOptions = {
   loadMembers?: boolean
+  loadParticipants?: boolean
 }
 
+/** Loads room meta. Participants/members are optional so pages can fetch only what they need. */
 export function useRoom(roomId: string, options: UseRoomOptions = {}) {
-  const { loadMembers = false } = options
+  const { loadMembers = false, loadParticipants = false } = options
   const [room, setRoom] = useState<Room | null>(null)
   const [members, setMembers] = useState<RoomMember[]>([])
   const [participants, setParticipants] = useState<ExpenseParticipant[]>([])
@@ -20,14 +22,16 @@ export function useRoom(roomId: string, options: UseRoomOptions = {}) {
     try {
       setLoading(true)
       const roomData = await roomsApi.get(roomId)
-      const participantsData = await roomsApi.listParticipants(roomId)
-
       setRoom(roomData)
-      setParticipants(participantsData)
+
+      if (loadParticipants) {
+        setParticipants(await roomsApi.listParticipants(roomId))
+      } else {
+        setParticipants([])
+      }
 
       if (loadMembers) {
-        const membersData = await roomsApi.listMembers(roomId)
-        setMembers(membersData)
+        setMembers(await roomsApi.listMembers(roomId))
       } else {
         setMembers([])
       }
@@ -36,7 +40,7 @@ export function useRoom(roomId: string, options: UseRoomOptions = {}) {
     } finally {
       setLoading(false)
     }
-  }, [roomId, loadMembers])
+  }, [roomId, loadMembers, loadParticipants])
 
   useEffect(() => {
     void fetchRoom()

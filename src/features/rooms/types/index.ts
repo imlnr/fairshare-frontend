@@ -70,6 +70,7 @@ export type Expense = {
   date: string
   paidByUserId?: string
   presentMemberIds: string[]
+  /** Computed by the API from amount + presentMemberIds (not stored). */
   memberShares: ExpenseMemberShare[]
   billPeriod: string
   isLocked: boolean

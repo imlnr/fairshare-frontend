@@ -25,13 +25,15 @@ import {
 } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import type { ExpenseParticipant, CreateExpenseInput } from "@/features/rooms/types"
+import type { Expense, ExpenseParticipant, CreateExpenseInput } from "@/features/rooms/types"
 
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   participants: ExpenseParticipant[]
   currentUserId?: string
+  /** When set, form runs in edit mode and prefills fields. */
+  expense?: Expense | null
   onSubmit: (data: CreateExpenseInput) => Promise<void>
 }
 
@@ -44,9 +46,11 @@ export function ExpenseForm({
   onOpenChange,
   participants,
   currentUserId,
+  expense,
   onSubmit,
 }: Props) {
   const toast = useToast()
+  const isEdit = Boolean(expense)
   const [title, setTitle] = useState("")
   const [amount, setAmount] = useState("")
   const [description, setDescription] = useState("")
@@ -65,13 +69,27 @@ export function ExpenseForm({
   useEffect(() => {
     if (!open) return
 
+    if (expense) {
+      setTitle(expense.title)
+      setAmount(String(expense.amount))
+      setDescription(expense.description ?? "")
+      setDate(new Date(expense.date))
+      setPaidByUserId(expense.paidByUserId ?? "")
+      setPresentIds(new Set(expense.presentMemberIds))
+      return
+    }
+
     const activeIds = getActiveParticipantIds(participants)
     const defaultPaidBy =
       (currentUserId && activeIds.includes(currentUserId) ? currentUserId : activeIds[0]) ?? ""
 
+    setTitle("")
+    setAmount("")
+    setDescription("")
+    setDate(new Date())
     setPaidByUserId(defaultPaidBy)
     setPresentIds(new Set(activeIds))
-  }, [open, participants, currentUserId])
+  }, [open, participants, currentUserId, expense])
 
   function toggleMember(userId: string) {
     setPresentIds((prev) => {
@@ -121,11 +139,11 @@ export function ExpenseForm({
         paidByUserId,
         presentMemberIds: Array.from(presentIds),
       })
-      toast.success("Expense added")
+      toast.success(isEdit ? "Expense updated" : "Expense added")
       onOpenChange(false)
       resetForm()
     } catch (err) {
-      toast.fromError(err, "Failed to add expense")
+      toast.fromError(err, isEdit ? "Failed to update expense" : "Failed to add expense")
     } finally {
       setSubmitting(false)
     }
@@ -135,7 +153,7 @@ export function ExpenseForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[min(90vh,720px)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
         <DialogHeader className="shrink-0 border-b px-4 py-4 pr-12">
-          <DialogTitle>Add Expense</DialogTitle>
+          <DialogTitle>{isEdit ? "Edit Expense" : "Add Expense"}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
@@ -298,7 +316,13 @@ export function ExpenseForm({
                 submitting || !title.trim() || !amount || !paidByUserId || presentIds.size === 0
               }
             >
-              {submitting ? "Adding..." : "Add Expense"}
+              {submitting
+                ? isEdit
+                  ? "Saving..."
+                  : "Adding..."
+                : isEdit
+                  ? "Save changes"
+                  : "Add Expense"}
             </Button>
           </DialogFooter>
         </form>
