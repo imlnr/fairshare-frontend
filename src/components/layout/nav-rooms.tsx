@@ -22,6 +22,8 @@ export type RoomNavItem = {
   id: string
   name: string
   icon: LucideIcon
+  /** Show Members sub-link for this room only */
+  canManage: boolean
 }
 
 type SubPage = {
@@ -32,10 +34,9 @@ type SubPage = {
 type Props = {
   rooms: RoomNavItem[]
   showBills: boolean
-  showMembers: boolean
 }
 
-export function NavRooms({ rooms, showBills, showMembers }: Props) {
+export function NavRooms({ rooms, showBills }: Props) {
   const { pathname } = useLocation()
 
   return (
@@ -50,7 +51,7 @@ export function NavRooms({ rooms, showBills, showMembers }: Props) {
           const subPages: SubPage[] = [
             { title: "Expenses", path: `${base}/expenses` },
             ...(showBills ? [{ title: "Bill Summary", path: `${base}/bills` }] : []),
-            ...(showMembers ? [{ title: "Members", path: `${base}/members` }] : []),
+            ...(room.canManage ? [{ title: "Members", path: `${base}/members` }] : []),
           ]
 
           return (

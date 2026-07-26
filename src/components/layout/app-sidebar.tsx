@@ -10,6 +10,7 @@ import { useRbac } from "@/hooks/use-rbac"
 import { useRooms } from "@/features/rooms/hooks/use-room"
 import { siteConfig } from "@/config/site"
 import { filterNavItems } from "@/lib/nav-utils"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Sidebar,
   SidebarContent,
@@ -27,9 +28,7 @@ const icons = [PiggyBank, BarChart3]
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth()
   const rbac = useRbac()
-  const { rooms } = useRooms()
-
-  const isManagerView = rbac.isAdmin || rbac.isRoomManager
+  const { rooms, loading: roomsLoading } = useRooms()
 
   const roomNavItems = rooms
     .filter((r) => r.isActive)
@@ -38,6 +37,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       id: r._id,
       name: r.name,
       icon: icons[i % icons.length],
+      canManage:
+        rbac.isAdmin ||
+        r.managerId === user?.id ||
+        (rbac.isRoomManager && r.createdBy === user?.id),
     }))
 
   const showRoomsSection =
@@ -66,12 +69,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <NavMain items={mainNav} />
         {showRoomsSection ? (
-          roomNavItems.length > 0 ? (
-            <NavRooms
-              rooms={roomNavItems}
-              showBills={rbac.canReadBills}
-              showMembers={isManagerView}
-            />
+          roomsLoading ? (
+            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+              <SidebarGroupLabel>Rooms</SidebarGroupLabel>
+              <SidebarMenu>
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <SidebarMenuItem key={i}>
+                    <div className="flex h-8 items-center gap-2 px-2">
+                      <Skeleton className="size-4 shrink-0 rounded" />
+                      <Skeleton className="h-3.5 flex-1 rounded" />
+                    </div>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          ) : roomNavItems.length > 0 ? (
+            <NavRooms rooms={roomNavItems} showBills={rbac.canReadBills} />
           ) : rbac.canManageRooms ? (
             <SidebarGroup className="group-data-[collapsible=icon]:hidden">
               <SidebarGroupLabel>Rooms</SidebarGroupLabel>

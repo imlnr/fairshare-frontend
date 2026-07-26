@@ -23,7 +23,7 @@ const RoomsContext = createContext<RoomsContextValue | null>(null)
 export function RoomsProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth()
   const [rooms, setRooms] = useState<Room[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const refetch = useCallback(async () => {

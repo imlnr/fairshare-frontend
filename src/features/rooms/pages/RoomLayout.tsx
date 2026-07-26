@@ -2,6 +2,7 @@ import { useState } from "react"
 import { NavLink, Outlet, useNavigate, useParams } from "react-router-dom"
 import { Power } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import { useAuth } from "@/features/auth/context/auth-context"
 import { useRbac } from "@/hooks/use-rbac"
 import { useRoom } from "@/features/rooms/hooks/use-room"
 import { roomsApi } from "@/features/rooms/api/rooms-api"
@@ -36,10 +37,16 @@ export function RoomLayout() {
   const { roomId } = useParams<{ roomId: string }>()
   const navigate = useNavigate()
   const toast = useToast()
+  const { user } = useAuth()
   const { isAdmin, isRoomManager, canReadBills } = useRbac()
-  const isManagerView = isAdmin || isRoomManager
 
   const { room, loading, refetch } = useRoom(roomId!)
+
+  // Match backend requireRoomAccess("manager"): this room only, not every room_manager role
+  const isManagerView =
+    isAdmin ||
+    room?.managerId === user?.id ||
+    (isRoomManager && room?.createdBy === user?.id)
 
   const [deactivateOpen, setDeactivateOpen] = useState(false)
   const [deactivating, setDeactivating] = useState(false)

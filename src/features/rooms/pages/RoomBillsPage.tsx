@@ -23,8 +23,8 @@ export function RoomBillsPage() {
   const { user } = useAuth()
   const toast = useToast()
 
-  const { participants } = useParticipants(roomId!)
-  const { members } = useMembers(roomId!, isManagerView)
+  const { participants, loading: participantsLoading } = useParticipants(roomId!)
+  const { members, loading: membersLoading } = useMembers(roomId!, isManagerView)
   const {
     bills,
     loading: billsLoading,
@@ -35,6 +35,10 @@ export function RoomBillsPage() {
   const { expenses, loading: expLoading } = useExpenses(roomId!, undefined, {
     enabled: !isManagerView,
   })
+
+  const namesLoading = participantsLoading || (isManagerView && membersLoading)
+  const summaryLoading = billsLoading || namesLoading
+  const memberViewLoading = billsLoading || expLoading || participantsLoading
 
   const [activeBillId, setActiveBillId] = useState(searchParams.get("bill") ?? "")
   const [genBillOpen, setGenBillOpen] = useState(false)
@@ -87,8 +91,11 @@ export function RoomBillsPage() {
           ) : null}
         </div>
 
-        {billsLoading || expLoading ? (
-          <div className="h-40 animate-pulse rounded-lg bg-muted" />
+        {memberViewLoading ? (
+          <div className="space-y-3">
+            <div className="h-40 animate-pulse rounded-lg bg-muted" />
+            <div className="h-24 animate-pulse rounded-lg bg-muted" />
+          </div>
         ) : activeBill ? (
           <MemberBillCard
             bill={activeBill}
@@ -167,7 +174,7 @@ export function RoomBillsPage() {
         bill={activeBill}
         members={members}
         participants={participants}
-        loading={billsLoading}
+        loading={summaryLoading}
         onRecordPayment={(userId) => {
           setPaymentUserId(userId)
           setPaymentOpen(true)

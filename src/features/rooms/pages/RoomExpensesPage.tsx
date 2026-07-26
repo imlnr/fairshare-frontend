@@ -18,7 +18,7 @@ export function RoomExpensesPage() {
   const { user } = useAuth()
   const toast = useToast()
   const { canCreateExpenses } = useRbac()
-  const { participants } = useParticipants(roomId!)
+  const { participants, loading: participantsLoading } = useParticipants(roomId!)
   const { expenses, loading, createExpense, updateExpense, deleteExpense } = useExpenses(roomId!)
 
   const [expFormOpen, setExpFormOpen] = useState(false)
@@ -48,7 +48,7 @@ export function RoomExpensesPage() {
       <ExpenseTable
         expenses={expenses}
         participants={participants}
-        loading={loading}
+        loading={loading || participantsLoading}
         currentUserId={user?.id}
         isManager={isManagerView}
         onEdit={(exp) => {
