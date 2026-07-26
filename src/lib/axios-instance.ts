@@ -3,11 +3,47 @@ import { siteConfig } from "@/config/site"
 import type { ApiResponse } from "@/types/auth"
 
 const TOKEN_KEY = "fairshare_token"
+const REMEMBER_KEY = "fairshare_remember"
+
+function getTokenStore(remember?: boolean) {
+  const shouldRemember =
+    remember ?? (localStorage.getItem(REMEMBER_KEY) !== "0")
+  return shouldRemember ? localStorage : sessionStorage
+}
 
 export const tokenStorage = {
-  get: () => localStorage.getItem(TOKEN_KEY),
-  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
+  getRememberPreference: () => localStorage.getItem(REMEMBER_KEY) !== "0",
+
+  setRememberPreference: (remember: boolean) => {
+    localStorage.setItem(REMEMBER_KEY, remember ? "1" : "0")
+    if (remember) {
+      const sessionToken = sessionStorage.getItem(TOKEN_KEY)
+      if (sessionToken) {
+        localStorage.setItem(TOKEN_KEY, sessionToken)
+        sessionStorage.removeItem(TOKEN_KEY)
+      }
+    } else {
+      const localToken = localStorage.getItem(TOKEN_KEY)
+      if (localToken) {
+        sessionStorage.setItem(TOKEN_KEY, localToken)
+        localStorage.removeItem(TOKEN_KEY)
+      }
+    }
+  },
+
+  get: () => localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY),
+
+  set: (token: string) => {
+    const store = getTokenStore()
+    const other = store === localStorage ? sessionStorage : localStorage
+    other.removeItem(TOKEN_KEY)
+    store.setItem(TOKEN_KEY, token)
+  },
+
+  clear: () => {
+    localStorage.removeItem(TOKEN_KEY)
+    sessionStorage.removeItem(TOKEN_KEY)
+  },
 }
 
 export const axiosInstance = axios.create({
@@ -44,3 +80,4 @@ axiosInstance.interceptors.response.use(
     return Promise.reject(new Error(message))
   }
 )
+

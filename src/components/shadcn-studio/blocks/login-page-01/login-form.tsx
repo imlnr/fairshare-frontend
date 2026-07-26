@@ -1,10 +1,10 @@
-import { useState } from "react"
-import { useNavigate } from "react-router-dom"
-
+import { useEffect, useState } from "react"
+import { Link, useNavigate } from "react-router-dom"
 import { EyeIcon, EyeOffIcon } from "lucide-react"
 
 import { useAuth } from "@/features/auth/context/auth-context"
 import { useToast } from "@/hooks/use-toast"
+import { tokenStorage } from "@/lib/axios-instance"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -21,8 +21,13 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
   const [isVisible, setIsVisible] = useState(false)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [rememberMe, setRememberMe] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    setRememberMe(tokenStorage.getRememberPreference())
+  }, [])
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -30,7 +35,8 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
     setIsSubmitting(true)
 
     try {
-      await login(email, password)
+      tokenStorage.setRememberPreference(rememberMe)
+      await login(email.trim(), password)
       toast.success("Signed in successfully")
       if (onSuccess) {
         onSuccess()
@@ -54,30 +60,31 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
         </p>
       ) : null}
 
-      <div className="space-y-1">
-        <Label htmlFor="userEmail" className="leading-5">
-          Email address*
-        </Label>
+      <div className="grid gap-2">
+        <Label htmlFor="userEmail">Email address</Label>
         <Input
           type="email"
           id="userEmail"
+          name="email"
+          autoComplete="email"
           placeholder="Enter your email address"
+          className="h-10"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           required
         />
       </div>
 
-      <div className="w-full space-y-1">
-        <Label htmlFor="password" className="leading-5">
-          Password*
-        </Label>
+      <div className="grid gap-2">
+        <Label htmlFor="password">Password</Label>
         <div className="relative">
           <Input
             id="password"
+            name="password"
+            autoComplete="current-password"
             type={isVisible ? "text" : "password"}
             placeholder="••••••••••••••••"
-            className="pr-9"
+            className="h-10 pr-10"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required
@@ -87,30 +94,45 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
             variant="ghost"
             size="icon"
             onClick={() => setIsVisible((prevState) => !prevState)}
-            className="text-muted-foreground focus-visible:ring-ring/50 absolute inset-y-0 right-0 rounded-l-none hover:bg-transparent"
+            className="absolute inset-y-0 right-0 h-full w-10 rounded-l-none text-muted-foreground hover:bg-transparent"
           >
-            {isVisible ? <EyeOffIcon /> : <EyeIcon />}
+            {isVisible ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
             <span className="sr-only">{isVisible ? "Hide password" : "Show password"}</span>
           </Button>
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-y-2">
-        <div className="flex items-center gap-3">
-          <Checkbox id="rememberMe" className="size-6" />
-          <Label htmlFor="rememberMe" className="text-muted-foreground">
-            Remember Me
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="rememberMe"
+            checked={rememberMe}
+            onCheckedChange={(checked) => setRememberMe(checked)}
+          />
+          <Label htmlFor="rememberMe" className="cursor-pointer font-normal text-muted-foreground">
+            Remember me
           </Label>
         </div>
 
-        <a href="#" className="hover:underline">
-          Forgot Password?
-        </a>
+        <Button
+          type="button"
+          variant="link"
+          className="h-auto p-0 text-sm"
+          onClick={() =>
+            toast.info("Ask your room manager or admin to reset your password for now.")
+          }
+        >
+          Forgot password?
+        </Button>
       </div>
 
-      <Button className="w-full" type="submit" disabled={isSubmitting}>
+      <Button className="h-10 w-full" type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Signing in..." : "Sign in"}
       </Button>
+
+      <p className="sr-only">
+        <Link to="/join">Request access</Link>
+      </p>
     </form>
   )
 }

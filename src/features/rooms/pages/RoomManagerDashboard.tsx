@@ -39,7 +39,13 @@ export function RoomManagerDashboard() {
     { loadMembers: true }
   )
   const { expenses, loading: expLoading, createExpense, deleteExpense } = useExpenses(roomId!)
-  const { bills, loading: billsLoading, generateBill, reopenBill } = useBills(roomId!)
+  const {
+    bills,
+    loading: billsLoading,
+    generateBill,
+    reopenBill,
+    refetch: refetchBills,
+  } = useBills(roomId!)
 
   const [expFormOpen, setExpFormOpen] = useState(false)
   const [genBillOpen, setGenBillOpen] = useState(false)
@@ -53,6 +59,12 @@ export function RoomManagerDashboard() {
 
   const activeBill = bills.find((b) => b._id === activeBillId) ?? bills[0] ?? null
   const currentBillId = activeBill?._id ?? ""
+  const billSelectItems = Object.fromEntries(
+    bills.map((b) => [
+      b._id,
+      `${b.period}${b.status === "locked" ? " · Locked" : " · Draft"}`,
+    ])
+  )
 
   const { recordPayment } = useBillPayments(roomId!, currentBillId)
 
@@ -144,6 +156,7 @@ export function RoomManagerDashboard() {
           </div>
           <ExpenseTable
             expenses={expenses}
+            participants={participants}
             loading={expLoading}
             canEdit
             onDelete={async (id) => {
@@ -162,17 +175,20 @@ export function RoomManagerDashboard() {
           <div className="flex flex-wrap items-center gap-3">
             {bills.length > 0 && (
               <Select
+                items={billSelectItems}
                 value={activeBillId || bills[0]?._id}
-                onValueChange={(v) => { if (v) setActiveBillId(v) }}
+                onValueChange={(v) => {
+                  if (v) setActiveBillId(v)
+                }}
               >
-                <SelectTrigger className="w-44">
+                <SelectTrigger className="min-w-44">
                   <SelectValue placeholder="Select period" />
                 </SelectTrigger>
                 <SelectContent>
                   {bills.map((b) => (
                     <SelectItem key={b._id} value={b._id}>
                       {b.period}
-                      {b.status === "locked" ? " 🔒" : " 📝"}
+                      {b.status === "locked" ? " · Locked" : " · Draft"}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -201,7 +217,9 @@ export function RoomManagerDashboard() {
 
           {activeBill && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span>Period: <strong className="text-foreground">{activeBill.period}</strong></span>
+              <span>
+                Period: <strong className="text-foreground">{activeBill.period}</strong>
+              </span>
               <span>·</span>
               <Badge variant={activeBill.status === "locked" ? "secondary" : "outline"}>
                 {activeBill.status === "locked" ? "Locked" : "Draft"}
@@ -213,6 +231,7 @@ export function RoomManagerDashboard() {
           <BillSummaryTable
             bill={activeBill}
             members={members}
+            participants={participants}
             loading={billsLoading}
             onRecordPayment={handleRecordPayment}
           />
@@ -264,7 +283,10 @@ export function RoomManagerDashboard() {
         onOpenChange={setPaymentOpen}
         members={members}
         preselectedUserId={paymentUserId}
-        onSubmit={async (data) => { await recordPayment(data) }}
+        onSubmit={async (data) => {
+          await recordPayment(data)
+          await refetchBills()
+        }}
       />
 
       <AlertDialog open={deactivateOpen} onOpenChange={setDeactivateOpen}>

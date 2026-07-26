@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { CalendarIcon } from "lucide-react"
 import { format } from "date-fns"
 import { useToast } from "@/hooks/use-toast"
@@ -21,6 +21,7 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
@@ -56,7 +57,10 @@ export function ExpenseForm({
   const [submitting, setSubmitting] = useState(false)
 
   const activeParticipants = participants.filter((p) => p.isActive)
-  const selectedPayer = activeParticipants.find((p) => p.userId === paidByUserId)
+  const payerItems = useMemo(
+    () => Object.fromEntries(activeParticipants.map((p) => [p.userId, p.name])),
+    [activeParticipants]
+  )
 
   useEffect(() => {
     if (!open) return
@@ -129,134 +133,162 @@ export function ExpenseForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[min(90vh,720px)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+        <DialogHeader className="shrink-0 border-b px-4 py-4 pr-12">
           <DialogTitle>Add Expense</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="exp-title">Title</Label>
-            <Input
-              id="exp-title"
-              placeholder="e.g. Electricity bill"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-            />
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="exp-amount">Amount (₹)</Label>
-            <Input
-              id="exp-amount"
-              type="number"
-              step="0.01"
-              min="0.01"
-              placeholder="0.00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-4 py-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="exp-title">Title</Label>
+                <Input
+                  id="exp-title"
+                  placeholder="e.g. Electricity bill"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                />
+              </div>
 
-          <div className="space-y-2">
-            <Label>Paid by</Label>
-            <Select value={paidByUserId} onValueChange={(v) => v && handlePaidByChange(v)}>
-              <SelectTrigger className="w-full">
-                <span
+              <div className="space-y-2">
+                <Label htmlFor="exp-amount">Amount (₹)</Label>
+                <Input
+                  id="exp-amount"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  placeholder="0.00"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Paid by</Label>
+                <Select
+                  items={payerItems}
+                  value={paidByUserId}
+                  onValueChange={(v) => v && handlePaidByChange(v)}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Who paid?" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {activeParticipants.map((p) => (
+                      <SelectItem key={p.userId} value={p.userId}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Date</Label>
+              <Popover open={calOpen} onOpenChange={setCalOpen}>
+                <PopoverTrigger
                   className={cn(
-                    "truncate",
-                    !selectedPayer && "text-muted-foreground"
+                    "flex h-9 w-full items-center justify-start gap-2 rounded-lg border border-input bg-transparent px-3 py-2 text-sm ring-offset-background",
+                    !date && "text-muted-foreground"
                   )}
                 >
-                  {selectedPayer?.name ?? "Who paid for this expense?"}
-                </span>
-              </SelectTrigger>
-              <SelectContent>
-                {activeParticipants.map((p) => (
-                  <SelectItem key={p.userId} value={p.userId}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Date</Label>
-            <Popover open={calOpen} onOpenChange={setCalOpen}>
-              <PopoverTrigger
-                className={cn(
-                  "flex h-9 w-full items-center justify-start gap-2 rounded-lg border border-input bg-transparent px-3 py-2 text-sm ring-offset-background",
-                  !date && "text-muted-foreground"
-                )}
-              >
-                <CalendarIcon className="h-4 w-4" />
-                {date ? format(date, "PPP") : "Pick a date"}
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  selected={date}
-                  onSelect={(d: Date | undefined) => {
-                    if (d) {
-                      setDate(d)
-                      setCalOpen(false)
-                    }
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="exp-desc">Description</Label>
-            <Textarea
-              id="exp-desc"
-              placeholder="Optional notes"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={2}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>Present members</Label>
-            <p className="text-xs text-muted-foreground">
-              Select who was present for this expense. The person who paid must stay selected.
-            </p>
-            <div className="max-h-44 space-y-2 overflow-y-auto rounded-lg border p-2">
-              {activeParticipants.length === 0 && (
-                <p className="text-sm text-muted-foreground">No active participants</p>
-              )}
-              {activeParticipants.map((p) => {
-                const isPayer = p.userId === paidByUserId
-                return (
-                  <div key={p.userId} className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="truncate text-sm">{p.name}</span>
-                      {isPayer ? (
-                        <Badge variant="secondary" className="text-xs">
-                          Paid
-                        </Badge>
-                      ) : null}
-                    </div>
-                    <Switch
-                      checked={presentIds.has(p.userId)}
-                      disabled={isPayer}
-                      onCheckedChange={() => toggleMember(p.userId)}
-                      aria-label={`Toggle ${p.name}`}
-                    />
-                  </div>
-                )
-              })}
+                  <CalendarIcon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{date ? format(date, "PPP") : "Pick a date"}</span>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={date}
+                    onSelect={(d: Date | undefined) => {
+                      if (d) {
+                        setDate(d)
+                        setCalOpen(false)
+                      }
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
             </div>
-            {presentIds.size === 0 && (
-              <p className="text-xs text-destructive">At least one member must be present</p>
-            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="exp-desc">Description</Label>
+              <Textarea
+                id="exp-desc"
+                placeholder="Optional notes"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={2}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div>
+                <Label>Present members</Label>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Who should split this expense. Exact shares are calculated and saved by the
+                  server when you save.
+                </p>
+              </div>
+
+              <div className="max-h-52 overflow-x-hidden overflow-y-auto rounded-lg border">
+                {activeParticipants.length === 0 ? (
+                  <p className="p-3 text-sm text-muted-foreground">No active participants</p>
+                ) : (
+                  <ul className="divide-y">
+                    {activeParticipants.map((p) => {
+                      const isPayer = p.userId === paidByUserId
+                      const isPresent = presentIds.has(p.userId)
+
+                      return (
+                        <li
+                          key={p.userId}
+                          className="flex items-center gap-3 px-3 py-2.5"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span className="truncate text-sm font-medium">{p.name}</span>
+                              {isPayer ? (
+                                <Badge variant="secondary" className="shrink-0 text-[10px]">
+                                  Paid
+                                </Badge>
+                              ) : null}
+                              {p.role === "manager" ? (
+                                <Badge variant="outline" className="shrink-0 text-[10px]">
+                                  Manager
+                                </Badge>
+                              ) : null}
+                              {isPresent ? (
+                                <span className="text-xs text-muted-foreground">Included</span>
+                              ) : null}
+                            </div>
+                          </div>
+                          <div className="relative isolate shrink-0 overflow-hidden py-1">
+                            <Switch
+                              size="sm"
+                              checked={isPresent}
+                              disabled={isPayer}
+                              onCheckedChange={() => toggleMember(p.userId)}
+                              aria-label={`Toggle ${p.name}`}
+                            />
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+
+              {presentIds.size === 0 && (
+                <p className="text-xs text-destructive">At least one member must be present</p>
+              )}
+            </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="mx-0 mb-0 shrink-0 rounded-none border-t px-4 py-3 sm:justify-end">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>

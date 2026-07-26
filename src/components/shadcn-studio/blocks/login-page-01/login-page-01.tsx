@@ -41,7 +41,7 @@ const Login = () => {
 
             <div className="flex items-center gap-4">
               <Separator className="flex-1" />
-              <p className="text-sm text-muted-foreground">or</p>
+              <p className="text-muted-foreground text-sm">or</p>
               <Separator className="flex-1" />
             </div>
 
@@ -51,7 +51,10 @@ const Login = () => {
               </p>
             ) : null}
 
-            <GoogleSignInButton onError={setGoogleError} onSuccess={handleSuccess} />
+            <GoogleSignInButton
+              onError={(message) => setGoogleError(message || null)}
+              onSuccess={handleSuccess}
+            />
 
             <p className="text-center text-xs text-muted-foreground">
               Google sign-in works only for existing accounts. It does not create a new account.

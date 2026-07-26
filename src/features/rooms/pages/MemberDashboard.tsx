@@ -23,6 +23,7 @@ export function MemberDashboard() {
   const [expFormOpen, setExpFormOpen] = useState(false)
 
   const activeBill = bills.find((b) => b._id === activeBillId) ?? bills[0] ?? null
+  const billSelectItems = Object.fromEntries(bills.map((b) => [b._id, b.period]))
 
   if (roomLoading) {
     return (
@@ -47,6 +48,7 @@ export function MemberDashboard() {
           <h2 className="text-sm font-medium">Your Bill</h2>
           {bills.length > 1 && (
             <Select
+              items={billSelectItems}
               value={activeBillId || bills[0]?._id}
               onValueChange={(v) => {
                 if (v) setActiveBillId(v)
@@ -69,7 +71,12 @@ export function MemberDashboard() {
         {billsLoading ? (
           <div className="h-40 animate-pulse rounded-lg bg-muted" />
         ) : activeBill ? (
-          <MemberBillCard bill={activeBill} userId={user?.id ?? ""} expenses={expenses} />
+          <MemberBillCard
+            bill={activeBill}
+            userId={user?.id ?? ""}
+            expenses={expenses}
+            participants={participants}
+          />
         ) : (
           <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
             No bills have been generated yet.
@@ -87,7 +94,7 @@ export function MemberDashboard() {
             </Button>
           ) : null}
         </div>
-        <ExpenseTable expenses={expenses} loading={expLoading} />
+        <ExpenseTable expenses={expenses} participants={participants} loading={expLoading} />
       </section>
 
       {canCreateExpenses ? (

@@ -56,6 +56,11 @@ export type AddMemberResult = {
   emailSent: boolean
 }
 
+export type ExpenseMemberShare = {
+  userId: string
+  share: number
+}
+
 export type Expense = {
   _id: string
   roomId: string
@@ -65,6 +70,7 @@ export type Expense = {
   date: string
   paidByUserId?: string
   presentMemberIds: string[]
+  memberShares: ExpenseMemberShare[]
   billPeriod: string
   isLocked: boolean
   createdBy: string
@@ -82,6 +88,12 @@ export type MemberSummary = {
   settlementStatus: "pending" | "partial" | "settled"
 }
 
+export type SettlementTransfer = {
+  fromUserId: string
+  toUserId: string
+  amount: number
+}
+
 export type Bill = {
   _id: string
   roomId: string
@@ -91,6 +103,7 @@ export type Bill = {
   generatedAt?: string
   generatedBy?: string
   memberSummaries: MemberSummary[]
+  settlementTransfers: SettlementTransfer[]
   lockedExpenseIds: string[]
   createdAt: string
   updatedAt: string
