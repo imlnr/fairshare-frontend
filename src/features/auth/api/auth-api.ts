@@ -9,8 +9,8 @@ export const authApi = {
     return data
   },
 
-  googleLogin: async (idToken: string) => {
-    const { data } = await axiosInstance.post<AuthResult>("/auth/google", { idToken })
+  googleLogin: async (accessToken: string) => {
+    const { data } = await axiosInstance.post<AuthResult>("/auth/google", { accessToken })
     return data
   },
 

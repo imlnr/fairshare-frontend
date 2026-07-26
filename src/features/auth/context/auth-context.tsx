@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { googleLogout } from "@react-oauth/google"
 import { authApi } from "@/features/auth/api/auth-api"
 import type { AuthUser } from "@/types/auth"
 
@@ -7,7 +8,7 @@ type AuthContextValue = {
   isAuthenticated: boolean
   isLoading: boolean
   login: (email: string, password: string) => Promise<AuthUser>
-  loginWithGoogle: (idToken: string) => Promise<AuthUser>
+  loginWithGoogle: (accessToken: string) => Promise<AuthUser>
   logout: () => void
 }
 
@@ -42,13 +43,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(nextUser)
         return nextUser
       },
-      async loginWithGoogle(idToken) {
-        const result = await authApi.googleLogin(idToken)
+      async loginWithGoogle(accessToken) {
+        const result = await authApi.googleLogin(accessToken)
         const nextUser = authApi.persistSession(result)
         setUser(nextUser)
         return nextUser
       },
       logout() {
+        googleLogout()
         authApi.logout()
         setUser(null)
       },
