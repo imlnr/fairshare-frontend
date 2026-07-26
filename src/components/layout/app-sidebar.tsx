@@ -68,10 +68,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={mainNav} />
         {showRoomsSection ? (
           dynamicRooms.length > 0 ? (
-            <NavProjects
-              projects={dynamicRooms}
-              showRoomActions={rbac.canManageRooms || rbac.isAdmin}
-            />
+            <NavProjects projects={dynamicRooms} />
           ) : rbac.canManageRooms ? (
             <SidebarGroup className="group-data-[collapsible=icon]:hidden">
               <SidebarGroupLabel>Rooms</SidebarGroupLabel>

@@ -1,26 +1,15 @@
 import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
-  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/sidebar"
-import { FolderIcon, MoreHorizontalIcon, ShareIcon, Trash2Icon } from "lucide-react"
 
 export function NavProjects({
   projects,
-  showRoomActions = false,
 }: {
   projects: {
     name: string
@@ -29,8 +18,6 @@ export function NavProjects({
   }[]
   showRoomActions?: boolean
 }) {
-  const { isMobile } = useSidebar()
-
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <SidebarGroupLabel>Rooms</SidebarGroupLabel>
@@ -41,37 +28,6 @@ export function NavProjects({
               {item.icon}
               <span>{item.name}</span>
             </SidebarMenuButton>
-            {showRoomActions ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <SidebarMenuAction showOnHover className="aria-expanded:bg-muted" />
-                  }
-                >
-                  <MoreHorizontalIcon />
-                  <span className="sr-only">More</span>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  className="w-48"
-                  side={isMobile ? "bottom" : "right"}
-                  align={isMobile ? "end" : "start"}
-                >
-                  <DropdownMenuItem render={<Link to={item.url} />}>
-                    <FolderIcon className="text-muted-foreground" />
-                    <span>View Room</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <ShareIcon className="text-muted-foreground" />
-                    <span>Share Room</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem>
-                    <Trash2Icon className="text-muted-foreground" />
-                    <span>Delete Room</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
           </SidebarMenuItem>
         ))}
       </SidebarMenu>

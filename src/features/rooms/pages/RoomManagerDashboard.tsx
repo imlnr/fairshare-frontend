@@ -5,6 +5,7 @@ import { useToast } from "@/hooks/use-toast"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -108,8 +109,8 @@ export function RoomManagerDashboard() {
   if (roomLoading) {
     return (
       <div className="space-y-2 p-6">
-        <div className="h-6 w-48 animate-pulse rounded bg-muted" />
-        <div className="h-4 w-72 animate-pulse rounded bg-muted" />
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="h-4 w-72" />
       </div>
     )
   }

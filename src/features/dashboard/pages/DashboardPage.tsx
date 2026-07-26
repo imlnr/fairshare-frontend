@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom"
 import { DoorOpen, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useRbac } from "@/hooks/use-rbac"
 import { useRooms } from "@/features/rooms/hooks/use-room"
 
@@ -31,7 +32,7 @@ export function DashboardPage() {
           {loading ? (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 2 }).map((_, i) => (
-                <div key={i} className="h-24 animate-pulse rounded-lg border bg-muted/40" />
+                <Skeleton key={i} className="h-24 w-full rounded-lg" />
               ))}
             </div>
           ) : rooms.length === 0 ? (

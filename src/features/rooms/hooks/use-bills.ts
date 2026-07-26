@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from "react"
-import { billsApi } from "@/features/rooms/api/bills-api"
+import { useCallback } from "react"
 import { paymentsApi } from "@/features/rooms/api/payments-api"
-import type { Bill, Payment, CreatePaymentInput } from "@/features/rooms/types"
+import { billsApi } from "@/features/rooms/api/bills-api"
+import type { Bill, CreatePaymentInput } from "@/features/rooms/types"
+import { useState, useEffect } from "react"
 
 export function useBills(roomId: string) {
   const [bills, setBills] = useState<Bill[]>([])
@@ -45,32 +46,17 @@ export function useBills(roomId: string) {
   return { bills, loading, error, generateBill, reopenBill, refetch: fetchBills }
 }
 
+/** Records a payment without eagerly listing payment history. */
 export function useBillPayments(roomId: string, billId: string) {
-  const [payments, setPayments] = useState<Payment[]>([])
-  const [loading, setLoading] = useState(true)
-
-  const fetchPayments = useCallback(async () => {
-    try {
-      setLoading(true)
-      const data = await paymentsApi.list(roomId, billId)
-      setPayments(data)
-    } finally {
-      setLoading(false)
-    }
-  }, [roomId, billId])
-
-  useEffect(() => {
-    void fetchPayments()
-  }, [fetchPayments])
-
   const recordPayment = useCallback(
     async (input: CreatePaymentInput) => {
-      const payment = await paymentsApi.create(roomId, billId, input)
-      await fetchPayments()
-      return payment
+      if (!billId) {
+        throw new Error("No bill selected")
+      }
+      return paymentsApi.create(roomId, billId, input)
     },
-    [roomId, billId, fetchPayments]
+    [roomId, billId]
   )
 
-  return { payments, loading, recordPayment, refetch: fetchPayments }
+  return { recordPayment }
 }
