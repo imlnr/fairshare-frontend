@@ -1,3 +1,4 @@
+import { ThemeProvider } from "@/components/theme-provider"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
 import { AuthProvider } from "@/features/auth/context/auth-context"
@@ -9,13 +10,15 @@ type AppProvidersProps = {
 
 export function AppProviders({ children }: AppProvidersProps) {
   return (
-    <TooltipProvider>
-      <AuthProvider>
-        <RoomsProvider>
-          {children}
-          <Toaster position="top-right" richColors closeButton expand />
-        </RoomsProvider>
-      </AuthProvider>
-    </TooltipProvider>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+      <TooltipProvider>
+        <AuthProvider>
+          <RoomsProvider>
+            {children}
+            <Toaster position="top-right" richColors closeButton expand />
+          </RoomsProvider>
+        </AuthProvider>
+      </TooltipProvider>
+    </ThemeProvider>
   )
 }

@@ -18,7 +18,8 @@ export function GoogleSignInButton({ onError, onSuccess }: GoogleSignInButtonPro
   const { scriptLoadedSuccessfully } = useGoogleOAuth()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const startGoogleLogin = useGoogleLogin({
+  const login = useGoogleLogin({
+    flow: "implicit",
     scope: "openid email profile",
     onSuccess: async (tokenResponse) => {
       try {
@@ -40,8 +41,13 @@ export function GoogleSignInButton({ onError, onSuccess }: GoogleSignInButtonPro
       onError?.(message)
       toast.error(message)
     },
-    onNonOAuthError: () => {
-      const message = "Google sign-in was cancelled or failed"
+    onNonOAuthError: (error) => {
+      const message =
+        error.type === "popup_failed_to_open"
+          ? "Google popup was blocked. Allow popups for this site and try again."
+          : error.type === "popup_closed"
+            ? "Google sign-in was cancelled"
+            : "Google sign-in was cancelled or failed"
       onError?.(message)
       toast.error(message)
     },
@@ -63,7 +69,7 @@ export function GoogleSignInButton({ onError, onSuccess }: GoogleSignInButtonPro
       variant="outline"
       className="h-10 w-full gap-3 bg-background font-normal shadow-xs"
       disabled={isBusy}
-      onClick={() => startGoogleLogin()}
+      onClick={() => login()}
     >
       {isBusy ? (
         <Loader2Icon className="size-4 animate-spin" />

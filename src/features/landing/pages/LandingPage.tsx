@@ -10,6 +10,7 @@ import {
   Wallet,
 } from "lucide-react"
 import { useAuth } from "@/features/auth/context/auth-context"
+import { ModeToggle } from "@/components/mode-toggle"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -84,6 +85,7 @@ function LandingNavbar() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ModeToggle />
           {isAuthenticated ? (
             <Button render={<Link to="/dashboard" />}>Dashboard</Button>
           ) : (

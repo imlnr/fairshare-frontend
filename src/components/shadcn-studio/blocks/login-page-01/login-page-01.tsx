@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
+import { ModeToggle } from "@/components/mode-toggle"
 import { GoogleSignInButton } from "@/features/auth/components/GoogleSignInButton"
 import Logo from "@/components/shadcn-studio/logo"
 import { siteConfig } from "@/config/site"
@@ -19,6 +20,10 @@ const Login = () => {
 
   return (
     <div className="relative flex h-auto min-h-screen items-center justify-center overflow-x-hidden px-4 py-10 sm:px-6 lg:px-8">
+      <div className="absolute top-4 right-4 z-10">
+        <ModeToggle />
+      </div>
+
       <div className="absolute">
         <AuthBackgroundShape />
       </div>
