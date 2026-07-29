@@ -1,5 +1,6 @@
 import axios from "axios"
 import { siteConfig } from "@/config/site"
+import { dedupeRequest } from "@/lib/dedupe-request"
 import type { ApiResponse } from "@/types/auth"
 
 const TOKEN_KEY = "fairshare_token"
@@ -60,6 +61,13 @@ axiosInstance.interceptors.request.use((config) => {
   }
   return config
 })
+
+// Collapse concurrent identical GETs (React StrictMode remounts, parallel hooks).
+const originalGet = axiosInstance.get.bind(axiosInstance)
+axiosInstance.get = ((url, config) => {
+  const paramsKey = config?.params ? JSON.stringify(config.params) : ""
+  return dedupeRequest(`GET:${String(url)}:${paramsKey}`, () => originalGet(url, config))
+}) as typeof axiosInstance.get
 
 axiosInstance.interceptors.response.use(
   (response) => {

@@ -1,10 +1,11 @@
 import { axiosInstance } from "@/lib/axios-instance"
 import type { Expense, CreateExpenseInput } from "@/features/rooms/types"
+import type { ExpenseListQuery, PaginatedExpenses } from "@/features/rooms/utils/expense-filters"
 
 export const expensesApi = {
-  list: async (roomId: string, period?: string) => {
-    const { data } = await axiosInstance.get<Expense[]>(`/rooms/${roomId}/expenses`, {
-      params: period ? { period } : undefined,
+  list: async (roomId: string, query: ExpenseListQuery = {}) => {
+    const { data } = await axiosInstance.get<PaginatedExpenses>(`/rooms/${roomId}/expenses`, {
+      params: query,
     })
     return data
   },

@@ -23,7 +23,11 @@ export function RoomBillsPage() {
   const { user } = useAuth()
   const toast = useToast()
 
-  const { participants, loading: participantsLoading } = useParticipants(roomId!)
+  // Manager view: members cover names + payment picker. Member view: participants only.
+  const { participants, loading: participantsLoading } = useParticipants(
+    roomId!,
+    !isManagerView
+  )
   const { members, loading: membersLoading } = useMembers(roomId!, isManagerView)
   const {
     bills,
@@ -32,12 +36,11 @@ export function RoomBillsPage() {
     reopenBill,
     refetch: refetchBills,
   } = useBills(roomId!)
-  const { expenses, loading: expLoading } = useExpenses(roomId!, undefined, {
+  const { expenses, loading: expLoading } = useExpenses(roomId!, {}, {
     enabled: !isManagerView,
   })
 
-  const namesLoading = participantsLoading || (isManagerView && membersLoading)
-  const summaryLoading = billsLoading || namesLoading
+  const summaryLoading = billsLoading || membersLoading
   const memberViewLoading = billsLoading || expLoading || participantsLoading
 
   const [activeBillId, setActiveBillId] = useState(searchParams.get("bill") ?? "")
@@ -173,7 +176,6 @@ export function RoomBillsPage() {
       <BillSummaryTable
         bill={activeBill}
         members={members}
-        participants={participants}
         loading={summaryLoading}
         onRecordPayment={(userId) => {
           setPaymentUserId(userId)

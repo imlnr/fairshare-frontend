@@ -43,6 +43,7 @@ type Props = {
   participants?: ExpenseParticipant[]
   currentUserId?: string
   isManager?: boolean
+  emptyMessage?: string
   onEdit?: (expense: Expense) => void
   onDelete?: (id: string) => void
 }
@@ -222,6 +223,7 @@ export function ExpenseTable({
   participants = [],
   currentUserId,
   isManager,
+  emptyMessage = "No expenses yet.",
   onEdit,
   onDelete,
 }: Props) {
@@ -284,7 +286,7 @@ export function ExpenseTable({
             ) : expenses.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
-                  No expenses yet.
+                  {emptyMessage}
                 </TableCell>
               </TableRow>
             ) : (
