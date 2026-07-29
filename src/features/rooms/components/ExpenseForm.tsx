@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { PersonName, formatPersonLabel } from "@/features/rooms/components/PersonName"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import type { Expense, ExpenseParticipant, CreateExpenseInput } from "@/features/rooms/types"
@@ -62,7 +63,10 @@ export function ExpenseForm({
 
   const activeParticipants = participants.filter((p) => p.isActive)
   const payerItems = useMemo(
-    () => Object.fromEntries(activeParticipants.map((p) => [p.userId, p.name])),
+    () =>
+      Object.fromEntries(
+        activeParticipants.map((p) => [p.userId, formatPersonLabel(p)])
+      ),
     [activeParticipants]
   )
 
@@ -196,8 +200,8 @@ export function ExpenseForm({
                   </SelectTrigger>
                   <SelectContent>
                     {activeParticipants.map((p) => (
-                      <SelectItem key={p.userId} value={p.userId}>
-                        {p.name}
+                      <SelectItem key={p.userId} value={p.userId} className="min-w-0">
+                        <PersonName name={p.name} email={p.email} className="max-w-64 text-sm" />
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -268,7 +272,11 @@ export function ExpenseForm({
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex min-w-0 items-center gap-2">
-                              <span className="truncate text-sm font-medium">{p.name}</span>
+                              <PersonName
+                                name={p.name}
+                                email={p.email}
+                                className="min-w-0 flex-1 text-sm font-medium"
+                              />
                               {isPayer ? (
                                 <Badge variant="secondary" className="shrink-0 text-[10px]">
                                   Paid
@@ -280,7 +288,9 @@ export function ExpenseForm({
                                 </Badge>
                               ) : null}
                               {isPresent ? (
-                                <span className="text-xs text-muted-foreground">Included</span>
+                                <span className="shrink-0 text-xs text-muted-foreground">
+                                  Included
+                                </span>
                               ) : null}
                             </div>
                           </div>

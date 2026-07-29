@@ -50,7 +50,7 @@ export function RoomExpensesPage() {
     filters.sortBy,
     filters.sortOrder,
     filters.paidByUserId,
-    filters.splitWithUserId,
+    filters.splitWithUserIds.join(","),
     filters.minAmount,
     filters.maxAmount,
   ])

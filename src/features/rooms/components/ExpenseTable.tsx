@@ -33,6 +33,7 @@ import {
   getExpenseMutateBlockReason,
   isWithinExpenseEditWindow,
 } from "@/features/rooms/utils/expense-edit-window"
+import { PersonName } from "@/features/rooms/components/PersonName"
 import { Eye, Lock, MoreHorizontal, Pencil, Trash2, Users } from "lucide-react"
 import { format } from "date-fns"
 import type { Expense, ExpenseMemberShare, ExpenseParticipant } from "@/features/rooms/types"
@@ -48,6 +49,8 @@ type Props = {
   onDelete?: (id: string) => void
 }
 
+type PersonInfo = { name: string; email?: string }
+
 function formatMoney(amount: number) {
   return `₹${amount.toFixed(2)}`
 }
@@ -55,11 +58,11 @@ function formatMoney(amount: number) {
 function SplitWithHover({
   amount,
   memberShares,
-  nameMap,
+  people,
 }: {
   amount: number
   memberShares: ExpenseMemberShare[]
-  nameMap: Map<string, string>
+  people: Map<string, PersonInfo>
 }) {
   const count = memberShares.length
 
@@ -86,7 +89,7 @@ function SplitWithHover({
         </span>
       </HoverCardTrigger>
 
-      <HoverCardContent align="start" className="w-72 p-0">
+      <HoverCardContent align="start" className="w-80 p-0">
         <div className="border-b px-3 py-2">
           <p className="font-medium">Split details</p>
           <p className="text-xs text-muted-foreground">
@@ -95,13 +98,17 @@ function SplitWithHover({
         </div>
         <ul className="max-h-56 overflow-y-auto py-1">
           {memberShares.map(({ userId, share }) => {
-            const name = nameMap.get(userId) ?? "Unknown"
+            const person = people.get(userId)
             return (
               <li
                 key={userId}
                 className="flex items-center justify-between gap-3 px-3 py-1.5 text-sm"
               >
-                <span className="min-w-0 truncate">{name}</span>
+                <PersonName
+                  name={person?.name}
+                  email={person?.email}
+                  className="min-w-0 flex-1"
+                />
                 <span className="shrink-0 font-medium tabular-nums">{formatMoney(share)}</span>
               </li>
             )
@@ -116,18 +123,16 @@ function ExpenseDetailsDialog({
   expense,
   open,
   onOpenChange,
-  nameMap,
+  people,
 }: {
   expense: Expense | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  nameMap: Map<string, string>
+  people: Map<string, PersonInfo>
 }) {
   if (!expense) return null
 
-  const paidByName = expense.paidByUserId
-    ? (nameMap.get(expense.paidByUserId) ?? "Unknown")
-    : "—"
+  const paidBy = expense.paidByUserId ? people.get(expense.paidByUserId) : undefined
   const shares = expense.memberShares ?? []
   const withinWindow = isWithinExpenseEditWindow(expense.createdAt)
 
@@ -140,23 +145,25 @@ function ExpenseDetailsDialog({
 
         <dl className="space-y-3 text-sm">
           <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Amount</dt>
+            <dt className="shrink-0 text-muted-foreground">Amount</dt>
             <dd className="font-medium tabular-nums">{formatMoney(expense.amount)}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Date</dt>
+            <dt className="shrink-0 text-muted-foreground">Date</dt>
             <dd>{format(new Date(expense.date), "PPP")}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Bill period</dt>
+            <dt className="shrink-0 text-muted-foreground">Bill period</dt>
             <dd>{expense.billPeriod}</dd>
           </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Paid by</dt>
-            <dd className="truncate text-right">{paidByName}</dd>
+          <div className="flex min-w-0 items-center justify-between gap-4">
+            <dt className="shrink-0 text-muted-foreground">Paid by</dt>
+            <dd className="min-w-0 max-w-[65%] text-right">
+              <PersonName name={paidBy?.name} email={paidBy?.email} className="justify-end" />
+            </dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Status</dt>
+            <dt className="shrink-0 text-muted-foreground">Status</dt>
             <dd>
               {expense.isLocked ? (
                 <Badge variant="secondary" className="gap-1">
@@ -174,7 +181,7 @@ function ExpenseDetailsDialog({
             </dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Added</dt>
+            <dt className="shrink-0 text-muted-foreground">Added</dt>
             <dd className="text-right">
               {format(new Date(expense.createdAt), "PPp")}
               {!expense.isLocked && (
@@ -197,16 +204,21 @@ function ExpenseDetailsDialog({
               <dt className="text-muted-foreground">Split with</dt>
               <dd>
                 <ul className="space-y-1.5">
-                  {shares.map(({ userId, share }) => (
-                    <li key={userId} className="flex justify-between gap-3">
-                      <span className="min-w-0 truncate">
-                        {nameMap.get(userId) ?? "Unknown"}
-                      </span>
-                      <span className="shrink-0 tabular-nums font-medium">
-                        {formatMoney(share)}
-                      </span>
-                    </li>
-                  ))}
+                  {shares.map(({ userId, share }) => {
+                    const person = people.get(userId)
+                    return (
+                      <li key={userId} className="flex min-w-0 justify-between gap-3">
+                        <PersonName
+                          name={person?.name}
+                          email={person?.email}
+                          className="min-w-0 flex-1"
+                        />
+                        <span className="shrink-0 tabular-nums font-medium">
+                          {formatMoney(share)}
+                        </span>
+                      </li>
+                    )
+                  })}
                 </ul>
               </dd>
             </div>
@@ -228,7 +240,9 @@ export function ExpenseTable({
   onDelete,
 }: Props) {
   const toast = useToast()
-  const nameMap = new Map(participants.map((p) => [p.userId, p.name]))
+  const people = new Map(
+    participants.map((p) => [p.userId, { name: p.name, email: p.email }])
+  )
   const [detailsExpense, setDetailsExpense] = useState<Expense | null>(null)
 
   function mutateBlockReason(exp: Expense) {
@@ -291,9 +305,7 @@ export function ExpenseTable({
               </TableRow>
             ) : (
               expenses.map((exp) => {
-                const paidByName = exp.paidByUserId
-                  ? (nameMap.get(exp.paidByUserId) ?? "Unknown")
-                  : "—"
+                const paidBy = exp.paidByUserId ? people.get(exp.paidByUserId) : undefined
                 const shares = exp.memberShares ?? []
                 const eachLabel =
                   shares.length > 0
@@ -317,8 +329,8 @@ export function ExpenseTable({
                     <TableCell className="text-right font-medium">
                       {formatMoney(exp.amount)}
                     </TableCell>
-                    <TableCell className="max-w-[140px] truncate text-sm">
-                      {paidByName}
+                    <TableCell className="max-w-[180px]">
+                      <PersonName name={paidBy?.name} email={paidBy?.email} />
                     </TableCell>
                     <TableCell className="text-right text-sm text-muted-foreground tabular-nums">
                       {eachLabel}
@@ -327,7 +339,7 @@ export function ExpenseTable({
                       <SplitWithHover
                         amount={exp.amount}
                         memberShares={shares}
-                        nameMap={nameMap}
+                        people={people}
                       />
                     </TableCell>
                     <TableCell>
@@ -391,7 +403,7 @@ export function ExpenseTable({
         onOpenChange={(open) => {
           if (!open) setDetailsExpense(null)
         }}
-        nameMap={nameMap}
+        people={people}
       />
     </>
   )

@@ -1,6 +1,7 @@
 import { ListFilter, Search, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -18,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { PersonName, formatPersonLabel } from "@/features/rooms/components/PersonName"
 import {
   DEFAULT_EXPENSE_FILTERS,
   expenseFiltersActive,
@@ -37,11 +39,9 @@ export function ExpenseFiltersBar({ filters, onChange, participants }: Props) {
   const active = expenseFiltersActive(filters)
   const paidByItems = {
     all: "Anyone",
-    ...Object.fromEntries(participants.map((p) => [p.userId, p.name])),
-  }
-  const splitWithItems = {
-    all: "Anyone",
-    ...Object.fromEntries(participants.map((p) => [p.userId, p.name])),
+    ...Object.fromEntries(
+      participants.map((p) => [p.userId, formatPersonLabel(p)])
+    ),
   }
   const sortByItems: Record<ExpenseSortBy, string> = {
     date: "Date",
@@ -56,9 +56,16 @@ export function ExpenseFiltersBar({ filters, onChange, participants }: Props) {
     onChange({ ...filters, ...partial })
   }
 
+  const toggleSplitWith = (userId: string, checked: boolean) => {
+    const next = new Set(filters.splitWithUserIds)
+    if (checked) next.add(userId)
+    else next.delete(userId)
+    patch({ splitWithUserIds: [...next] })
+  }
+
   const activeFilterCount = [
     filters.paidByUserId !== "all",
-    filters.splitWithUserId !== "all",
+    filters.splitWithUserIds.length > 0,
     filters.minAmount.trim() !== "",
     filters.maxAmount.trim() !== "",
   ].filter(Boolean).length
@@ -141,14 +148,14 @@ export function ExpenseFiltersBar({ filters, onChange, participants }: Props) {
                     if (value) patch({ paidByUserId: value })
                   }}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full min-w-0">
                     <SelectValue placeholder="Anyone" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="min-w-[var(--anchor-width)]">
                     <SelectItem value="all">Anyone</SelectItem>
                     {participants.map((p) => (
-                      <SelectItem key={p.userId} value={p.userId}>
-                        {p.name}
+                      <SelectItem key={p.userId} value={p.userId} className="min-w-0">
+                        <PersonName name={p.name} email={p.email} className="max-w-56 text-sm" />
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -156,26 +163,50 @@ export function ExpenseFiltersBar({ filters, onChange, participants }: Props) {
               </div>
 
               <div className="space-y-1.5">
-                <Label>Split with</Label>
-                <Select
-                  items={splitWithItems}
-                  value={filters.splitWithUserId}
-                  onValueChange={(value) => {
-                    if (value) patch({ splitWithUserId: value })
-                  }}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Anyone" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Anyone</SelectItem>
-                    {participants.map((p) => (
-                      <SelectItem key={p.userId} value={p.userId}>
-                        {p.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex items-center justify-between gap-2">
+                  <Label>Split with</Label>
+                  {filters.splitWithUserIds.length > 0 ? (
+                    <button
+                      type="button"
+                      className="text-xs text-muted-foreground hover:text-foreground"
+                      onClick={() => patch({ splitWithUserIds: [] })}
+                    >
+                      Clear
+                    </button>
+                  ) : null}
+                </div>
+                <div className="max-h-44 space-y-1 overflow-y-auto rounded-lg border p-2">
+                  {participants.length === 0 ? (
+                    <p className="px-1 py-2 text-xs text-muted-foreground">No members</p>
+                  ) : (
+                    participants.map((p) => {
+                      const checked = filters.splitWithUserIds.includes(p.userId)
+                      return (
+                        <label
+                          key={p.userId}
+                          className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 py-1.5 hover:bg-muted/60"
+                        >
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={(value) =>
+                              toggleSplitWith(p.userId, value === true)
+                            }
+                          />
+                          <PersonName
+                            name={p.name}
+                            email={p.email}
+                            className="min-w-0 flex-1 text-sm"
+                          />
+                        </label>
+                      )
+                    })
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {filters.splitWithUserIds.length === 0
+                    ? "Any split combination"
+                    : `Must include all ${filters.splitWithUserIds.length} selected`}
+                </p>
               </div>
 
               <div className="space-y-1.5">

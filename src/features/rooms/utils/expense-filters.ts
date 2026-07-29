@@ -8,7 +8,7 @@ export type ExpenseFilterState = {
   sortBy: ExpenseSortBy
   sortOrder: ExpenseSortOrder
   paidByUserId: string
-  splitWithUserId: string
+  splitWithUserIds: string[]
   minAmount: string
   maxAmount: string
 }
@@ -18,7 +18,7 @@ export const DEFAULT_EXPENSE_FILTERS: ExpenseFilterState = {
   sortBy: "date",
   sortOrder: "desc",
   paidByUserId: "all",
-  splitWithUserId: "all",
+  splitWithUserIds: [],
   minAmount: "",
   maxAmount: "",
 }
@@ -31,6 +31,7 @@ export type ExpenseListQuery = {
   sortBy?: ExpenseSortBy
   sortOrder?: ExpenseSortOrder
   paidBy?: string
+  /** Comma-separated user ids for axios query params. */
   splitWith?: string
   minAmount?: number
   maxAmount?: number
@@ -50,7 +51,7 @@ export function expenseFiltersActive(filters: ExpenseFilterState) {
   return (
     filters.search.trim() !== "" ||
     filters.paidByUserId !== "all" ||
-    filters.splitWithUserId !== "all" ||
+    filters.splitWithUserIds.length > 0 ||
     filters.minAmount.trim() !== "" ||
     filters.maxAmount.trim() !== "" ||
     filters.sortBy !== DEFAULT_EXPENSE_FILTERS.sortBy ||
@@ -71,7 +72,10 @@ export function toExpenseListQuery(
     sortBy: filters.sortBy,
     sortOrder: filters.sortOrder,
     paidBy: filters.paidByUserId !== "all" ? filters.paidByUserId : undefined,
-    splitWith: filters.splitWithUserId !== "all" ? filters.splitWithUserId : undefined,
+    splitWith:
+      filters.splitWithUserIds.length > 0
+        ? filters.splitWithUserIds.join(",")
+        : undefined,
     minAmount: min !== undefined && Number.isFinite(min) ? min : undefined,
     maxAmount: max !== undefined && Number.isFinite(max) ? max : undefined,
     page,
