@@ -6,7 +6,7 @@ import { AuthorizedRoute } from "@/features/auth/components/AuthorizedRoute"
 import { LoginPage } from "@/features/auth/pages/LoginPage"
 import { LandingPage } from "@/features/landing/pages/LandingPage"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PERMISSIONS } from "@/config/rbac"
+import { PERMISSIONS, ROLE_KEYS } from "@/config/rbac"
 
 const DashboardPage = lazy(() =>
   import("@/features/dashboard/pages/DashboardPage").then((m) => ({ default: m.DashboardPage }))
@@ -42,6 +42,16 @@ const JoinPage = lazy(() =>
 const AdminJoinRequestsPage = lazy(() =>
   import("@/features/join-requests/pages/AdminJoinRequestsPage").then((m) => ({
     default: m.AdminJoinRequestsPage,
+  }))
+)
+const AdminSidebarPage = lazy(() =>
+  import("@/features/sidebar/pages/AdminSidebarPage").then((m) => ({
+    default: m.AdminSidebarPage,
+  }))
+)
+const AdminRolesPermissionsPage = lazy(() =>
+  import("@/features/rbac/pages/AdminRolesPermissionsPage").then((m) => ({
+    default: m.AdminRolesPermissionsPage,
   }))
 )
 
@@ -92,68 +102,6 @@ export const router = createBrowserRouter([
             element: (
               <LazyPage>
                 <DashboardPage />
-              </LazyPage>
-            ),
-          },
-          {
-            path: "transactions",
-            element: (
-              <LazyPage>
-                <AuthorizedRoute permission={PERMISSIONS.EXPENSES_READ}>
-                  <PlaceholderPage
-                    title="Transactions"
-                    description="Track income and expenses across rooms."
-                  />
-                </AuthorizedRoute>
-              </LazyPage>
-            ),
-          },
-          {
-            path: "budgets",
-            element: (
-              <LazyPage>
-                <AuthorizedRoute permission={PERMISSIONS.EXPENSES_READ}>
-                  <PlaceholderPage
-                    title="Budgets"
-                    description="Set category limits and monitor progress."
-                  />
-                </AuthorizedRoute>
-              </LazyPage>
-            ),
-          },
-          {
-            path: "reports",
-            element: (
-              <LazyPage>
-                <AuthorizedRoute permission={PERMISSIONS.REPORTS_READ}>
-                  <PlaceholderPage
-                    title="Reports"
-                    description="Visualize trends and spending patterns."
-                  />
-                </AuthorizedRoute>
-              </LazyPage>
-            ),
-          },
-          {
-            path: "users",
-            element: (
-              <LazyPage>
-                <AuthorizedRoute permission={PERMISSIONS.USERS_READ}>
-                  <PlaceholderPage
-                    title="Users"
-                    description="Manage users and room memberships."
-                  />
-                </AuthorizedRoute>
-              </LazyPage>
-            ),
-          },
-          {
-            path: "roles",
-            element: (
-              <LazyPage>
-                <AuthorizedRoute permission={PERMISSIONS.ROLES_READ}>
-                  <PlaceholderPage title="Roles" description="View roles and permissions." />
-                </AuthorizedRoute>
               </LazyPage>
             ),
           },
@@ -237,6 +185,34 @@ export const router = createBrowserRouter([
               <LazyPage>
                 <AuthorizedRoute permission={PERMISSIONS.JOIN_REQUESTS_READ}>
                   <AdminJoinRequestsPage />
+                </AuthorizedRoute>
+              </LazyPage>
+            ),
+          },
+          {
+            path: "admin/sidebar",
+            element: (
+              <LazyPage>
+                <AuthorizedRoute
+                  matchAny
+                  anyRole={[ROLE_KEYS.ADMIN]}
+                  permission={PERMISSIONS.SIDEBAR_MANAGE}
+                >
+                  <AdminSidebarPage />
+                </AuthorizedRoute>
+              </LazyPage>
+            ),
+          },
+          {
+            path: "admin/roles",
+            element: (
+              <LazyPage>
+                <AuthorizedRoute
+                  matchAny
+                  anyRole={[ROLE_KEYS.ADMIN]}
+                  permission={PERMISSIONS.ROLES_MANAGE}
+                >
+                  <AdminRolesPermissionsPage />
                 </AuthorizedRoute>
               </LazyPage>
             ),

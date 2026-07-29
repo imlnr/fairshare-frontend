@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { googleLogout } from "@react-oauth/google"
 import { authApi } from "@/features/auth/api/auth-api"
 import type { AuthUser } from "@/types/auth"
@@ -9,6 +9,7 @@ type AuthContextValue = {
   isLoading: boolean
   login: (email: string, password: string) => Promise<AuthUser>
   loginWithGoogle: (accessToken: string) => Promise<AuthUser>
+  refreshUser: () => Promise<AuthUser | null>
   logout: () => void
 }
 
@@ -18,6 +19,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
+  const refreshUser = useCallback(async () => {
+    const token = authApi.getToken()
+    if (!token) {
+      setUser(null)
+      return null
+    }
+
+    try {
+      const profile = await authApi.getMe()
+      setUser(profile)
+      return profile
+    } catch {
+      authApi.logout()
+      setUser(null)
+      return null
+    }
+  }, [])
+
   useEffect(() => {
     const token = authApi.getToken()
     if (!token) {
@@ -25,12 +44,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    authApi
-      .getMe()
-      .then((profile) => setUser(profile))
-      .catch(() => authApi.logout())
-      .finally(() => setIsLoading(false))
-  }, [])
+    void refreshUser().finally(() => setIsLoading(false))
+  }, [refreshUser])
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -49,13 +64,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(nextUser)
         return nextUser
       },
+      refreshUser,
       logout() {
         googleLogout()
         authApi.logout()
         setUser(null)
       },
     }),
-    [user, isLoading]
+    [user, isLoading, refreshUser]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

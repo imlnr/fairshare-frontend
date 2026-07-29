@@ -40,6 +40,8 @@ export const PERMISSIONS = {
   PAYMENTS_CREATE: "payments:create",
   JOIN_REQUESTS_READ: "join_requests:read",
   JOIN_REQUESTS_REVIEW: "join_requests:review",
+  SIDEBAR_READ: "sidebar:read",
+  SIDEBAR_MANAGE: "sidebar:manage",
 } as const
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS]

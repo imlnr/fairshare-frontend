@@ -22,6 +22,10 @@ function getPageTitle(pathname: string) {
   if (pathname.includes("/expenses")) return "Expenses"
   if (pathname.includes("/bills")) return "Bill Summary"
   if (pathname.includes("/members")) return "Members"
+  if (pathname === "/admin/sidebar") return "Sidebar"
+  if (pathname === "/admin/roles") return "Roles & Permissions"
+  if (pathname === "/admin/join-requests") return "Join Requests"
+  if (pathname === "/admin/rooms") return "Rooms"
   const segment = pathname.split("/").filter(Boolean)[0]
   return segment ? segment.charAt(0).toUpperCase() + segment.slice(1) : "Dashboard"
 }
@@ -57,7 +61,7 @@ export function AppLayout() {
             <ModeToggle />
           </div>
         </header>
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div className="flex min-w-0 flex-1 flex-col gap-6 overflow-x-hidden p-4 md:p-6">
           <Outlet />
         </div>
       </SidebarInset>

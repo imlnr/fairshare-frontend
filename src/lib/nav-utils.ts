@@ -1,4 +1,5 @@
 import type { NavItem } from "@/config/navigation"
+import type { SidebarMenuItem } from "@/features/sidebar/types"
 
 type RbacChecks = {
   hasPermission: (permission: string) => boolean
@@ -29,4 +30,15 @@ export function filterNavItems(items: NavItem[], rbac: RbacChecks): NavItem[] {
       return isNavItemVisible(item, rbac) ? item : null
     })
     .filter((item): item is NavItem => item !== null)
+}
+
+export function sidebarItemsToNav(items: SidebarMenuItem[] = []): NavItem[] {
+  return items.map((item) => ({
+    title: item.title,
+    url: item.path,
+    iconName: item.iconName,
+    isActive: item.path === "/dashboard",
+    permission: item.requiredPermission ?? undefined,
+    items: item.items?.length ? sidebarItemsToNav(item.items) : undefined,
+  }))
 }

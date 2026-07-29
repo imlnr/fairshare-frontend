@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
 import { Navigate, Outlet } from "react-router-dom"
 import { useRbac } from "@/hooks/use-rbac"
-import type { Permission } from "@/config/rbac"
-import type { RoleKey } from "@/config/rbac"
+import type { Permission, RoleKey } from "@/config/rbac"
 
 type AuthorizedRouteProps = {
   permission?: Permission | string
@@ -10,6 +9,8 @@ type AuthorizedRouteProps = {
   allPermissions?: Array<Permission | string>
   role?: RoleKey
   anyRole?: RoleKey[]
+  /** When true, pass if any role gate OR any permission gate matches (default: all provided gates must pass). */
+  matchAny?: boolean
   redirectTo?: string
   children?: ReactNode
 }
@@ -20,7 +21,8 @@ export function AuthorizedRoute({
   allPermissions,
   role,
   anyRole,
-  redirectTo = "/",
+  matchAny = false,
+  redirectTo = "/dashboard",
   children,
 }: AuthorizedRouteProps) {
   const {
@@ -39,23 +41,24 @@ export function AuthorizedRoute({
     )
   }
 
-  if (role && !hasRole(role)) {
-    return <Navigate to={redirectTo} replace />
-  }
+  const roleOk = role ? hasRole(role) : null
+  const anyRoleOk = anyRole ? anyRole.some((item) => hasRole(item)) : null
+  const permissionOk = permission ? hasPermission(permission) : null
+  const anyPermissionOk = anyPermission ? hasAnyPermission(anyPermission) : null
+  const allPermissionsOk = allPermissions ? hasAllPermissions(allPermissions) : null
 
-  if (anyRole && !anyRole.some((item) => hasRole(item))) {
-    return <Navigate to={redirectTo} replace />
-  }
+  const checks = [roleOk, anyRoleOk, permissionOk, anyPermissionOk, allPermissionsOk].filter(
+    (value): value is boolean => value !== null
+  )
 
-  if (permission && !hasPermission(permission)) {
-    return <Navigate to={redirectTo} replace />
-  }
+  const allowed =
+    checks.length === 0
+      ? true
+      : matchAny
+        ? checks.some(Boolean)
+        : checks.every(Boolean)
 
-  if (anyPermission && !hasAnyPermission(anyPermission)) {
-    return <Navigate to={redirectTo} replace />
-  }
-
-  if (allPermissions && !hasAllPermissions(allPermissions)) {
+  if (!allowed) {
     return <Navigate to={redirectTo} replace />
   }
 

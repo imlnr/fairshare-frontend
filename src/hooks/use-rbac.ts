@@ -72,6 +72,8 @@ export function useRbac() {
       canReviewJoinRequests: hasPermission(PERMISSIONS.JOIN_REQUESTS_REVIEW),
       canReadReports: hasPermission(PERMISSIONS.REPORTS_READ),
       canReadRoles: hasPermission(PERMISSIONS.ROLES_READ),
+      canReadSidebar: hasPermission(PERMISSIONS.SIDEBAR_READ),
+      canManageSidebar: hasPermission(PERMISSIONS.SIDEBAR_MANAGE),
     }
   }, [user, isAuthenticated, isLoading])
 }
