@@ -9,6 +9,7 @@ type AuthContextValue = {
   isLoading: boolean
   login: (email: string, password: string) => Promise<AuthUser>
   loginWithGoogle: (accessToken: string) => Promise<AuthUser>
+  loginWithGoogleCode: (code: string, redirectUri: string) => Promise<AuthUser>
   refreshUser: () => Promise<AuthUser | null>
   logout: () => void
 }
@@ -60,6 +61,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async loginWithGoogle(accessToken) {
         const result = await authApi.googleLogin(accessToken)
+        const nextUser = authApi.persistSession(result)
+        setUser(nextUser)
+        return nextUser
+      },
+      async loginWithGoogleCode(code, redirectUri) {
+        const result = await authApi.googleLoginWithCode(code, redirectUri)
         const nextUser = authApi.persistSession(result)
         setUser(nextUser)
         return nextUser

@@ -14,6 +14,14 @@ export const authApi = {
     return data
   },
 
+  googleLoginWithCode: async (code: string, redirectUri: string) => {
+    const { data } = await axiosInstance.post<AuthResult>("/auth/google", {
+      code,
+      redirectUri,
+    })
+    return data
+  },
+
   getMe: async () => {
     const { data } = await axiosInstance.get<AuthUser>("/auth/me")
     return data

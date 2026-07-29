@@ -56,10 +56,7 @@ const Login = () => {
               </p>
             ) : null}
 
-            <GoogleSignInButton
-              onError={(message) => setGoogleError(message || null)}
-              onSuccess={handleSuccess}
-            />
+            <GoogleSignInButton onError={(message) => setGoogleError(message || null)} />
 
             <p className="text-center text-xs text-muted-foreground">
               Google sign-in works only for existing accounts. It does not create a new account.

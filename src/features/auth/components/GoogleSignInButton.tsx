@@ -1,7 +1,6 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useGoogleLogin, useGoogleOAuth } from "@react-oauth/google"
 import { Loader2Icon } from "lucide-react"
-import { useAuth } from "@/features/auth/context/auth-context"
 import { useToast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { GoogleIcon } from "@/components/icons/google-icon"
@@ -9,42 +8,35 @@ import { siteConfig } from "@/config/site"
 
 type GoogleSignInButtonProps = {
   onError?: (message: string) => void
-  onSuccess?: () => void
 }
 
-export function GoogleSignInButton({ onError, onSuccess }: GoogleSignInButtonProps) {
-  const { loginWithGoogle } = useAuth()
+/** Same-tab redirect avoids popup blockers on deployed hosts (Vercel, etc.). */
+function googleRedirectUri() {
+  return `${window.location.origin}/auth/google/callback`
+}
+
+export function GoogleSignInButton({ onError }: GoogleSignInButtonProps) {
   const toast = useToast()
   const { scriptLoadedSuccessfully } = useGoogleOAuth()
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isStarting, setIsStarting] = useState(false)
+  const redirectUri = useMemo(() => googleRedirectUri(), [])
 
   const login = useGoogleLogin({
-    flow: "implicit",
+    flow: "auth-code",
+    ux_mode: "redirect",
+    redirect_uri: redirectUri,
     scope: "openid email profile",
-    onSuccess: async (tokenResponse) => {
-      try {
-        setIsSubmitting(true)
-        onError?.("")
-        await loginWithGoogle(tokenResponse.access_token)
-        toast.success("Signed in with Google")
-        onSuccess?.()
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "Google login failed"
-        onError?.(message)
-        toast.error(message)
-      } finally {
-        setIsSubmitting(false)
-      }
-    },
     onError: () => {
+      setIsStarting(false)
       const message = "Google sign-in was cancelled or failed"
       onError?.(message)
       toast.error(message)
     },
     onNonOAuthError: (error) => {
+      setIsStarting(false)
       const message =
         error.type === "popup_failed_to_open"
-          ? "Google popup was blocked. Allow popups for this site and try again."
+          ? "Google sign-in could not start. Try again or check your browser settings."
           : error.type === "popup_closed"
             ? "Google sign-in was cancelled"
             : "Google sign-in was cancelled or failed"
@@ -61,7 +53,7 @@ export function GoogleSignInButton({ onError, onSuccess }: GoogleSignInButtonPro
     )
   }
 
-  const isBusy = isSubmitting || !scriptLoadedSuccessfully
+  const isBusy = isStarting || !scriptLoadedSuccessfully
 
   return (
     <Button
@@ -69,7 +61,11 @@ export function GoogleSignInButton({ onError, onSuccess }: GoogleSignInButtonPro
       variant="outline"
       className="h-10 w-full gap-3 bg-background font-normal shadow-xs"
       disabled={isBusy}
-      onClick={() => login()}
+      onClick={() => {
+        setIsStarting(true)
+        onError?.("")
+        login()
+      }}
     >
       {isBusy ? (
         <Loader2Icon className="size-4 animate-spin" />
@@ -79,8 +75,8 @@ export function GoogleSignInButton({ onError, onSuccess }: GoogleSignInButtonPro
       <span>
         {!scriptLoadedSuccessfully
           ? "Loading Google..."
-          : isSubmitting
-            ? "Signing in..."
+          : isStarting
+            ? "Redirecting to Google..."
             : "Continue with Google"}
       </span>
     </Button>

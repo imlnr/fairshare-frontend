@@ -4,6 +4,7 @@ import { AppLayout } from "@/components/layout/AppLayout"
 import { ProtectedRoute } from "@/features/auth/components/ProtectedRoute"
 import { AuthorizedRoute } from "@/features/auth/components/AuthorizedRoute"
 import { LoginPage } from "@/features/auth/pages/LoginPage"
+import { GoogleAuthCallbackPage } from "@/features/auth/pages/GoogleAuthCallbackPage"
 import { LandingPage } from "@/features/landing/pages/LandingPage"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PERMISSIONS, ROLE_KEYS } from "@/config/rbac"
@@ -82,6 +83,10 @@ export const router = createBrowserRouter([
   {
     path: "/login",
     element: <LoginPage />,
+  },
+  {
+    path: "/auth/google/callback",
+    element: <GoogleAuthCallbackPage />,
   },
   {
     path: "/join",
